@@ -5,10 +5,10 @@ const AYMAN_SOWAID_AUDIO_BASE = "https://everyayah.com/data/Ayman_Sowaid_64kbps/
 const CONTINUE_SESSION_KEY = "kalimat-continue-session-v11";
 const CONTINUE_PARTIAL_GRACE_MS = 5000;
 
-function shuffleContinueItems(items) {
+function shuffleContinueItems(items, random) {
   const result = [...items];
   for (let index = result.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
+    const swapIndex = Math.floor(random() * (index + 1));
     [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
   }
   return result;
@@ -18,11 +18,11 @@ function continueItemId(item) {
   return `${item.surahNumber}:${item.nextNumber}`;
 }
 
-function buildContinueDeck() {
+function continueLanes(random) {
   // Каждая сура — отдельная «дорожка». Первый аят тоже является заданием:
   // приложение называет суру, а пользователь начинает её. Затем идут переходы.
   // Берём по одному заданию из разных сур, чтобы одна сура не шла подряд.
-  const lanes = CONTINUE_SURAHS.map((surah) => {
+  return CONTINUE_SURAHS.map((surah) => {
     const firstAyah = surah.ayahs[0];
     const startItem = firstAyah ? {
       surahNumber: surah.number,
@@ -50,17 +50,59 @@ function buildContinueDeck() {
     }));
     return {
       surahNumber: surah.number,
-      items: shuffleContinueItems([startItem, ...transitionItems].filter(Boolean))
+      items: shuffleContinueItems([startItem, ...transitionItems].filter(Boolean), random)
     };
   });
+}
+
+function continueToday() {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+}
+
+// Одинаковая дата — одинаковая раскладка даже после перезапуска браузера.
+function buildContinueParts(day = continueToday()) {
+  let seed = Number(day.replaceAll("-", ""));
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const groups = [[], [], []];
+  let cursor = 0;
+  for (const lane of continueLanes(random)) {
+    // Продолжаем раздачу с прежней позиции на границе сур: разница не больше одного аята.
+    for (const item of lane.items) {
+      groups[cursor % groups.length].push(item);
+      cursor++;
+    }
+  }
+  let previous = null;
+  return groups.map(group => {
+    const lanes = CONTINUE_SURAHS.map(surah => ({
+      surahNumber: surah.number, items: group.filter(item => item.surahNumber === surah.number)
+    }));
+    const deck = mixContinueLanes(lanes, random, previous);
+    previous = deck.at(-1)?.surahNumber;
+    return deck;
+  });
+}
+
+function buildContinueDeck() {
+  return mixContinueLanes(continueLanes(Math.random), Math.random);
+}
+
+function mixContinueLanes(lanes, random, previousSurahNumber = null) {
   const deck = [];
-  let previousSurahNumber = null;
-  while (lanes.some((lane) => lane.items.length)) {
-    let available = lanes.filter((lane) => lane.items.length && lane.surahNumber !== previousSurahNumber);
-    if (!available.length) available = lanes.filter((lane) => lane.items.length);
-    const lane = available[Math.floor(Math.random() * available.length)];
+  let remaining = lanes.reduce((sum, lane) => sum + lane.items.length, 0);
+  while (remaining > 0) {
+    const available = lanes.filter(lane => lane.items.length && lane.surahNumber !== previousSurahNumber);
+    // Если осталась одна длинная сура, нужно чередовать её уже сейчас.
+    const lane = available.find(l => l.items.length * 2 > remaining)
+      || available[Math.floor(random() * available.length)]
+      || lanes.find(l => l.items.length);
     deck.push(lane.items.pop());
     previousSurahNumber = lane.surahNumber;
+    remaining--;
   }
   return deck;
 }
@@ -69,6 +111,8 @@ const continueCompletedIds = new Set();
 const continueDeck = buildContinueDeck();
 
 const continueState = {
+  part: 0,
+  day: continueToday(),
   index: 0,
   score: 0,
   errors: 0,
@@ -520,10 +564,65 @@ function beginContinueListeningAfterPrompt(automatic = true) {
   }, iosDelay);
 }
 
+const CONTINUE_DAY_KEY = "kalimat-continue-day-v1";
+let continuePlan;
+
+function todayContinuePlan() {
+  const day = continueToday();
+  if (continuePlan?.day === day) return continuePlan;
+  let answers = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(CONTINUE_DAY_KEY));
+    if (saved?.day === day && saved.answers && typeof saved.answers === "object") answers = saved.answers;
+  } catch { /* Тренировка работает и без доступа к хранилищу. */ }
+  continuePlan = { day, parts: buildContinueParts(day), answers };
+  return continuePlan;
+}
+
+function rememberContinueAnswer(current) {
+  const { day, answers } = todayContinuePlan();
+  // Занятие можно закончить и после полуночи. Учитываем ответ в день, когда он дан.
+  const last = continueState.mistakes.at(-1);
+  const mistake = last && continueItemId(last) === continueItemId(current);
+  answers[continueItemId(current)] = mistake ? { spoken: last.spoken, similarity: last.similarity } : true;
+  try { localStorage.setItem(CONTINUE_DAY_KEY, JSON.stringify({ day, answers })); }
+  catch { /* До закрытия страницы сохраняем прогресс в памяти. */ }
+}
+
+function continuePartInfo(items) {
+  const { answers } = todayContinuePlan();
+  const completed = items.filter(item => answers[continueItemId(item)]);
+  const mistakes = completed.filter(item => answers[continueItemId(item)] !== true)
+    .map(item => ({ ...item, spoken: String(answers[continueItemId(item)].spoken || ""), similarity: Number(answers[continueItemId(item)].similarity) || 0 }));
+  return { completed, mistakes, done: completed.length === items.length };
+}
+
+function renderContinueParts() {
+  const { parts } = todayContinuePlan();
+  const all = parts.flat();
+  const total = continuePartInfo(all);
+  const count = total.completed.length;
+  continueEl("continue-daily-count").textContent = count + " из " + all.length;
+  continueEl("continue-daily-bar").style.width = (100 * count / all.length) + "%";
+  parts.forEach((items, i) => {
+    const info = continuePartInfo(items);
+    const taken = info.completed.length;
+    const label = info.done ? "✓ Пройдено" : taken ? "Продолжить →" : "Начать →";
+    const detail = taken ? taken + " из " + items.length : items.length + (items.length % 10 >= 2 && items.length % 10 <= 4 ? " аята" : " аятов");
+    const button = continueEl("continue-part-" + (i + 1));
+    button.classList[info.done ? "add" : "remove"]("is-done");
+    button.innerHTML = `<strong>Часть ${i + 1}</strong><span>${detail}</span>
+      <small>${taken ? "Ошибок: " + info.mistakes.length : "24 суры"}</small><b>${label}</b>`;
+  });
+  continueEl("start-continue-test").textContent = total.done ? "Итоги дня →" : count ? "Осталось: " + (all.length - count) + " →" : "Все " + all.length + " аята →";
+}
+
 function saveContinueSession(phase = "test") {
   try {
     localStorage.setItem(CONTINUE_SESSION_KEY, JSON.stringify({
       version: 4,
+      day: continueState.day,
+      part: continueState.part,
       phase,
       index: continueState.index,
       score: continueState.score,
@@ -545,6 +644,7 @@ function completeCurrentContinueItem() {
   const current = continueState.deck[continueState.index];
   if (!current) return;
   continueState.completedIds.add(continueItemId(current));
+  rememberContinueAnswer(current);
 }
 
 function repeatCurrentContinueAyah() {
@@ -1239,7 +1339,8 @@ function renderContinueQuestion(options = {}) {
   continueState.cuePlaying = false;
   continueState.cueTranscript = "";
   const progress = (continueState.index / continueState.deck.length) * 100;
-  continueEl("continue-progress-label").textContent = `Задание ${continueState.index + 1} из ${continueState.deck.length}`;
+  const partLabel = continueState.part ? "Часть " + continueState.part + " · " : "";
+  continueEl("continue-progress-label").textContent = partLabel + `Задание ${continueState.index + 1} из ${continueState.deck.length}`;
   continueEl("continue-score-label").textContent = `Получилось ${continueState.score}`;
   continueEl("continue-progress-bar").style.width = `${progress}%`;
   continueEl("continue-question").innerHTML = `
@@ -1308,25 +1409,42 @@ function advanceContinueQuestion() {
   if (continueState.index === continueState.deck.length - 1) renderContinueResult();
   else {
     continueState.index += 1;
+    continueState.answered = false;
     saveContinueSession("test");
     renderContinueQuestion();
     continueEl("continue-test").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 
-function startContinueTest(autoPlay = true) {
-  continueState.index = 0;
-  continueState.score = 0;
-  continueState.errors = 0;
-  continueState.mistakes = [];
+function startContinueTest(autoPlay = true, part = 0, repeat = false) {
+  const { day, parts, answers } = todayContinuePlan();
+  const items = part ? parts[part - 1] : parts.flat();
+  const { completed, mistakes, done } = continuePartInfo(items);
+  clearContinueTimers();
+  stopContinueRecognition();
+  stopContinueAudio();
+  continueState.day = day;
+  continueState.part = part;
+  continueState.index = repeat ? 0 : completed.length;
+  continueState.score = repeat ? 0 : completed.length - mistakes.length;
+  continueState.errors = repeat ? 0 : mistakes.length;
+  continueState.mistakes = repeat ? [] : mistakes;
   continueState.repeating = false;
   continueState.paused = false;
+  continueState.answered = false;
   continueState.cuePlaying = false;
   continueState.cueTranscript = "";
   continueState.autoAdvance = true;
-  continueState.completedIds = new Set();
-  continueState.deck = buildContinueDeck();
+  continueState.completedIds = new Set(repeat ? [] : completed.map(continueItemId));
+  // Сохраняем полный размер занятия, даже если его начали в другом режиме.
+  continueState.deck = repeat ? items : [...completed, ...items.filter(item => !answers[continueItemId(item)])];
   continueEl("continue-setup").hidden = true;
+  if (done && !repeat) {
+    continueState.index = items.length - 1;
+    continueState.answered = true;
+    renderContinueResult();
+    return;
+  }
   continueEl("continue-result").hidden = true;
   continueEl("continue-test").hidden = false;
   saveContinueSession("test");
@@ -1343,17 +1461,25 @@ function renderContinueResult() {
   releaseContinueMicrophone();
   continueEl("continue-test").hidden = true;
   continueEl("continue-result").hidden = false;
+  const plan = todayContinuePlan();
+  const nextPart = continueState.day === plan.day && continueState.part
+    ? plan.parts.findIndex(items => !continuePartInfo(items).done) + 1 : 0;
+  const title = continueState.part ? "Часть " + continueState.part + " пройдена" : "Занятие завершено";
   const mistakesMarkup = continueState.mistakes.length
     ? `<section class="continue-mistakes"><h3>Аяты для повторения</h3><p>Вот места, где ответ не совпал полностью:</p>${continueState.mistakes.map((mistake, index) => `<article class="continue-mistake"><div class="continue-mistake-meta">${index + 1}. Сура ${mistake.surahNumber}. ${continueEscape(mistake.surahName)} · ${mistake.isSurahStart ? "первый аят суры" : `после аята ${mistake.fromNumber}`} · повторить аят ${mistake.nextNumber}</div><p class="continue-mistake-arabic" dir="rtl" lang="ar">${continueEscape(mistake.nextArabic)}</p><p>${continueEscape(mistake.nextRussian)}</p><small>Твой ответ: ${continueEscape(mistake.spoken || "не распознан")}</small><button class="continue-mistake-listen" data-surah="${mistake.surahNumber}" data-ayah="${mistake.nextNumber}">🔊 Послушать Аймана Сувайда</button></article>`).join("")}</section>`
-    : `<section class="continue-mistakes continue-no-mistakes"><h3>Аяты для повторения</h3><p>Ошибок нет — сегодня повторять отдельные аяты не нужно.</p></section>`;
+    : `<section class="continue-mistakes continue-no-mistakes"><h3>Аяты для повторения</h3><p>В этом занятии ошибок нет.</p></section>`;
   continueEl("continue-result").innerHTML = `<div class="continue-result-screen">
-    <p class="eyebrow">Занятие завершено</p>
+    <p class="eyebrow">${title}</p>
     <div class="result-ring" style="--result:${percent * 3.6}deg"><span><strong>${percent}%</strong><small>${continueState.score} из ${total}</small></span></div>
     <h2>${continueState.errors ? "Повтори места, где было трудно" : "Отлично, продолжение запомнилось!"}</h2>
     <p>Приложение проверило твою речь по словам и убрало огласовки при сравнении.</p>
     <p>Получилось: ${continueState.score}. Нужно повторить: ${continueState.errors}.</p>
     ${mistakesMarkup}
-    <div class="result-actions"><button id="repeat-continue-test">↻ Повторить</button><button id="choose-continue-settings">К настройкам</button></div>
+    <div class="result-actions">
+      ${nextPart ? '<button id="continue-next-part">Перейти к части ' + nextPart + ' →</button>' : ''}
+      <button id="repeat-continue-test">↻ Повторить${continueState.part ? ' часть' : ' всё'}</button>
+      <button id="choose-continue-settings">К выбору части</button>
+    </div>
   </div>`;
   continueEl("continue-result").querySelectorAll(".continue-mistake-listen").forEach((button) => {
     button.addEventListener("click", () => {
@@ -1361,7 +1487,8 @@ function renderContinueResult() {
       playContinuePrompt({ surahNumber: Number(button.dataset.surah), number: Number(button.dataset.ayah) });
     });
   });
-  continueEl("repeat-continue-test").addEventListener("click", beginContinueTestWithMicrophone);
+  if (nextPart) continueEl("continue-next-part").addEventListener("click", () => beginContinueTestWithMicrophone(nextPart));
+  continueEl("repeat-continue-test").addEventListener("click", () => beginContinueTestWithMicrophone(continueState.part, true));
   continueEl("choose-continue-settings").addEventListener("click", returnToContinueSetup);
   saveContinueSession("result");
   continueEl("continue-result").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1376,6 +1503,7 @@ function returnToContinueSetup() {
   stopContinueRecognition();
   releaseContinueMicrophone();
   clearContinueSession();
+  renderContinueParts();
   continueEl("continue-test").hidden = true;
   continueEl("continue-result").hidden = true;
   continueEl("continue-setup").hidden = false;
@@ -1389,12 +1517,30 @@ function restoreContinueSession() {
     const hasDeck = Array.isArray(saved?.deck) && saved.deck.length > 0;
     const validIndex = Number.isInteger(saved?.index) && saved.index >= 0 && saved.index < saved.deck?.length;
     if (saved?.version !== 4 || !isRecent || !hasDeck || !validIndex) return false;
+    const sameDay = saved.day ? saved.day === continueToday() : new Date(saved.savedAt).toDateString() === new Date().toDateString();
+    if (!sameDay) {
+      clearContinueSession();
+      return false;
+    }
+    continueState.day = saved.day || continueToday();
+    continueState.part = [1, 2, 3].includes(saved.part) ? saved.part : 0;
     continueState.deck = saved.deck;
     continueState.index = saved.index;
     continueState.score = Number(saved.score) || 0;
     continueState.errors = Number(saved.errors) || 0;
     continueState.mistakes = Array.isArray(saved.mistakes) ? saved.mistakes : [];
     continueState.completedIds = new Set(Array.isArray(saved.completedIds) ? saved.completedIds : [...continueState.completedIds]);
+    if (!saved.day) {
+      // Учитываем сегодняшние ответы, полученные до добавления трёх частей.
+      const plan = todayContinuePlan();
+      const missed = new Map(continueState.mistakes.map(item => [continueItemId(item), item]));
+      for (const id of continueState.completedIds) {
+        const error = missed.get(id);
+        plan.answers[id] = error ? { spoken: error.spoken, similarity: error.similarity } : true;
+      }
+      try { localStorage.setItem(CONTINUE_DAY_KEY, JSON.stringify({ day: plan.day, answers: plan.answers })); }
+      catch { /* В приватном режиме сохраняем ответы в памяти. */ }
+    }
     continueState.repeating = false;
     continueState.paused = false;
     continueState.autoAdvance = true;
@@ -1404,7 +1550,7 @@ function restoreContinueSession() {
       continueEl("continue-result").hidden = false;
       renderContinueResult();
     } else {
-      if (saved.answered) {
+      if (saved.answered && continueState.completedIds.has(continueItemId(saved.deck[saved.index]))) {
         if (continueState.index === continueState.deck.length - 1) {
           renderContinueResult();
           return true;
@@ -1434,17 +1580,22 @@ function setContinueStartPending(pending) {
   if (repeatButton) repeatButton.disabled = pending;
 }
 
-function beginContinueTestWithMicrophone() {
+function beginContinueTestWithMicrophone(part = 0, repeat = false) {
   if (continueState.startPending) return;
   setContinueStartPending(true);
   // iPhone Safari надёжно показывает системный запрос только внутри нажатия.
   // Здесь же разблокируем Web Audio; после этого всё идёт без дополнительных кнопок.
   unlockContinueAudio();
-  startContinueTest(false);
+  startContinueTest(false, part, repeat);
+  if (continueState.answered) {
+    setContinueStartPending(false);
+    return;
+  }
   const current = continueState.deck[continueState.index];
   const voiceStatus = continueEl("continue-voice-status");
   if (voiceStatus) voiceStatus.textContent = "Включаю микрофон. Если браузер спросит разрешение, выбери «Разрешить».";
   prepareContinueMicrophone().then((granted) => {
+    if (continueEl("continue-test").hidden || continueEl("continue-app").hidden) return;
     if (granted && continueEl("continue-auto-speak").checked) {
       startContinueRecognitionBeforeCue(current, true);
     } else if (!granted && voiceStatus) {
@@ -1453,7 +1604,23 @@ function beginContinueTestWithMicrophone() {
   }).finally(() => setContinueStartPending(false));
 }
 
-continueEl("start-continue-test").addEventListener("click", beginContinueTestWithMicrophone);
+for (const part of [1, 2, 3]) {
+  continueEl("continue-part-" + part).addEventListener("click", () => beginContinueTestWithMicrophone(part));
+}
+continueEl("start-continue-test").addEventListener("click", () => beginContinueTestWithMicrophone());
+function refreshContinuePlan() {
+  if (!continueEl("continue-setup").hidden) renderContinueParts();
+  else if (continueState.day !== continueToday() && !continueEl("continue-result").hidden) returnToContinueSetup();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshContinuePlan();
+});
+window.addEventListener("focus", refreshContinuePlan);
+window.addEventListener("storage", event => {
+  if (event.key !== CONTINUE_DAY_KEY) return;
+  continuePlan = null;
+  refreshContinuePlan();
+});
 continueEl("exit-continue-test").addEventListener("click", returnToContinueSetup);
 continueEl("continue-auto-speak").addEventListener("change", () => {
   if (!continueEl("continue-auto-speak").checked) {
@@ -1470,6 +1637,7 @@ document.addEventListener("click", (event) => {
     advanceContinueQuestion();
   }
   const destination = event.target.closest?.("[data-open-project]")?.dataset.openProject;
+  if (destination === "continue") refreshContinuePlan();
   if (destination && destination !== "continue") {
     clearContinueTimers();
     stopContinueAudio();
@@ -1488,4 +1656,4 @@ window.addEventListener("pagehide", () => {
   releaseContinueMicrophone();
 });
 
-restoreContinueSession();
+if (!restoreContinueSession()) renderContinueParts();

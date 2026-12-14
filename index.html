@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://yusyfyunus.github.io/arabic-words-game/">
   <meta property="og:image" content="https://yusyfyunus.github.io/arabic-words-game/og.png">
   <title>Арабский тренажёр</title>
-  <link rel="stylesheet" href="style.css?v=20261214-shams-web">
+  <link rel="stylesheet" href="style.css?v=20261215-parts">
 </head>
 <body>
   <main class="portal-shell library-theme" id="portal-home">
@@ -56,7 +56,7 @@
       <button class="project-choice continue-choice" data-open-project="continue">
         <span class="project-number">05</span><span class="project-arabic" lang="ar" dir="rtl">تَابِعْ</span>
         <small>Чтение Аймана Сувайда</small><strong>Продолжи аят</strong>
-        <p>Я называю суру или читаю аят, а ты начинаешь её либо продолжаешь следующий аят.</p><i>Начать чтение →</i>
+        <p>Все 193 аята за день. Пройди три части в удобное время или повтори всё за один раз.</p><i>Выбрать часть →</i>
       </button>
       <button class="project-choice listen-choice" data-open-project="listen">
         <span class="project-number">06</span><span class="project-arabic" lang="ar" dir="rtl">اِسْتَمِعْ</span>
@@ -231,27 +231,36 @@
     </header>
     <section class="continue-hero" id="continue-start">
       <p class="eyebrow">Повторение на слух · суры 114–91</p>
-      <h1>Я называю суру или читаю аят.<br><em>Ты начинаешь или продолжаешь.</em></h1>
-      <p>Для первого аята приложение называет суру. Для остальных читает предыдущий аят — затем проверяет твой ответ по словам.</p>
+      <h1>Продолжи <em>аят</em></h1>
+      <p>Услышав аят, прочитай следующий. Если видишь название суры, начни с первого аята.</p>
     </section>
     <section class="continue-card">
       <div id="continue-setup">
         <div class="continue-setup-heading">
-          <div><p class="eyebrow">Без вариантов ответа</p><h2>Начни или продолжи аят</h2></div>
-          <p>Удобно слушать во время работы: текст читается вслух, а микрофон проверяет твоё продолжение.</p>
+          <div><p class="eyebrow">План на сегодня</p><h2>Выбери часть</h2></div>
+          <strong id="continue-daily-count" aria-live="polite">0 из 193</strong>
         </div>
+        <div class="continue-plan">
+          <div class="progress-track"><span id="continue-daily-bar"></span></div>
+          <p>В каждой части все 24 суры. Задания не повторяются, а завтра порядок изменится.</p>
+          <div class="continue-parts">
+            <button type="button" id="continue-part-1">Часть 1 · 65 аятов</button>
+            <button type="button" id="continue-part-2">Часть 2 · 64 аята</button>
+            <button type="button" id="continue-part-3">Часть 3 · 64 аята</button>
+          </div>
+        </div>
+        <div class="continue-start-row"><strong>За один раз</strong><button id="start-continue-test">Все 193 аята →</button></div>
         <div class="continue-settings">
           <label><input type="checkbox" id="continue-auto-speak" checked> Произносить аят автоматически</label>
           <span>Разреши микрофон при начале занятия. Он останется готовым между аятами и выключится при выходе. После короткого сигнала начинай читать.</span>
         </div>
-        <p class="continue-compatibility">Все 193 аята из 24 сур идут вразброс, без повторов внутри теста. Во время ответа можно сказать «повтори аят», «подожди» или «продолжай». На главной странице можно сохранить записи на неделю для прослушивания без интернета. Для распознавания речи может понадобиться интернет.</p>
+        <p class="continue-compatibility">Во время ответа можно сказать «повтори аят», «подожди» или «продолжай». На главной странице можно сохранить записи на неделю для прослушивания без интернета. Для распознавания речи может понадобиться интернет.</p>
         <p class="continue-origin-notice" id="continue-origin-notice" hidden>Сейчас открыт отдельный файл. Для голосовой проверки на iPhone открой <a href="https://yusyfyunus.github.io/arabic-words-game/">публичную HTTPS-версию</a>. В Safari выбери «аА» → «Настройки веб-сайта» → «Микрофон» → «Разрешить».</p>
-        <div class="continue-start-row"><strong>193 аята · все суры 114–91</strong><button id="start-continue-test">Начать занятие →</button></div>
         <p class="continue-permission-status" id="continue-permission-status">На iPhone разреши микрофон один раз при начале занятия. Затем Safari будет сам слушать и проверять каждый ответ.</p>
       </div>
       <div id="continue-test" hidden>
         <div class="continue-test-head">
-          <button id="exit-continue-test">← К настройкам</button>
+          <button id="exit-continue-test">← К выбору части</button>
           <div><span id="continue-progress-label">Задание 1</span><strong id="continue-score-label">Получилось 0</strong></div>
           <div class="progress-track"><span id="continue-progress-bar"></span></div>
         </div>
@@ -324,7 +333,7 @@
   <script src="game.js?v=20261214-shams-web"></script>
   <script src="ayah-game.js?v=20261214-shams-web"></script>
   <script src="daily-game.js?v=20261214-shams-web"></script>
-  <script src="continue-game.js?v=20261214-shams-web-quick-check"></script>
+  <script src="continue-game.js?v=20261215-parts"></script>
   <script src="listen-game.js?v=20261214-shams-web"></script>
   <script src="offline-audio.js?v=20261214-shams-web"></script>
   <script>

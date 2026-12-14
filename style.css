@@ -994,6 +994,32 @@ button { color: inherit; }
 .continue-setup-heading .eyebrow { margin-bottom: 7px; }
 .continue-setup-heading h2 { margin: 0; font-family: Georgia, serif; font-size: 34px; font-weight: 500; }
 .continue-setup-heading > p { max-width: 350px; margin: 0; color: rgba(23,51,43,.58); font-size: 13px; line-height: 1.5; text-align: right; }
+.continue-setup-heading #continue-daily-count { font-size: 15px; color: var(--forest); white-space: nowrap; }
+.continue-plan { margin: 0 36px 22px; }
+.continue-plan > p { font-size: 15px; line-height: 1.5; color: #536860; margin: 16px 0; }
+.continue-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.continue-parts button {
+  display: grid; gap: 6px; justify-items: start; padding: 21px;
+  border: 1px solid var(--line); background: #fbf8f1; color: var(--ink);
+  text-align: left; border-radius: 16px; cursor: pointer;
+}
+.continue-parts strong { font: 600 24px/1.15 Georgia, serif; }
+.continue-parts span { font-size: 16px; font-weight: 700; color: #96431e; }
+.continue-parts small { font-size: 14px; color: #51655e; }
+.continue-parts b { font-size: 15px; margin-top: 10px; color: var(--forest); }
+.continue-parts button.is-done { border-color: #b6d5bd; background: #e9f4eb; }
+.continue-parts button:is(:hover, :focus-visible) { border-color: var(--forest); box-shadow: inset 0 0 0 1px var(--forest); }
+.continue-result-screen .result-actions { flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .continue-plan { margin: 0 14px 18px; }
+  .continue-plan > p { font-size: 14px; margin: 12px 0; }
+  .continue-parts { grid-template-columns: 1fr; gap: 9px; }
+  .continue-parts button { grid-template-columns: auto 1fr; padding: 14px; gap: 6px 12px; align-items: center; }
+  .continue-parts strong { font-size: 21px; }
+  .continue-parts span { justify-self: end; font-size: 15px; }
+  .continue-parts b { justify-self: end; margin: 0; font-size: 14px; }
+  .continue-test-head > div { gap: 6px; flex-wrap: wrap; }
+}
 .continue-settings { display: flex; align-items: center; gap: 12px; margin: 0 36px 22px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 12px; background: #fbf8f1; }
 .continue-settings label { color: var(--forest-dark); font-size: 13px; font-weight: 800; white-space: nowrap; }
 .continue-settings input { accent-color: var(--forest); }
