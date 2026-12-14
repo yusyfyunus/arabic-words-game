@@ -176,13 +176,14 @@ function speakContinueRussian(text, onEnd) {
 }
 
 function speakContinueText(text, language, rate, onEnd) {
+  const generation = continueState.recognitionGeneration;
   if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return false;
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = language;
   utterance.rate = rate;
   let finished = false;
   const finish = () => {
-    if (finished) return;
+    if (finished || generation !== continueState.recognitionGeneration) return;
     finished = true;
     clearTimeout(continueState.speechWatchdogTimer);
     continueState.speechWatchdogTimer = null;
@@ -199,7 +200,7 @@ function speakContinueText(text, language, rate, onEnd) {
   clearTimeout(continueState.speechWatchdogTimer);
   continueState.speechWatchdogTimer = setTimeout(finish, 6000);
   setTimeout(() => {
-    if (!finished) window.speechSynthesis.speak(utterance);
+    if (!finished && generation === continueState.recognitionGeneration) window.speechSynthesis.speak(utterance);
   }, 80);
   return true;
 }
@@ -392,10 +393,11 @@ function playContinuePrompt(ayah, onEnd) {
 }
 
 function playContinueQuestionCue(item, onEnd) {
+  const generation = continueState.recognitionGeneration;
   let finished = false;
   const timeoutMs = item.isSurahStart ? 7000 : 45000;
   const watchdog = setTimeout(() => {
-    if (finished) return;
+    if (finished || generation !== continueState.recognitionGeneration) return;
     stopContinueAudio();
     window.speechSynthesis?.cancel();
     finish();
@@ -404,6 +406,7 @@ function playContinueQuestionCue(item, onEnd) {
     if (finished) return;
     finished = true;
     clearTimeout(watchdog);
+    if (generation !== continueState.recognitionGeneration) return;
     setContinueAudioSession("auto");
     onEnd?.();
   };
@@ -426,12 +429,13 @@ function playContinueQuestionCue(item, onEnd) {
 }
 
 function playContinuePraise(onEnd) {
+  const generation = continueState.recognitionGeneration;
   clearTimeout(continueState.feedbackTimer);
   stopContinueAudio();
   setContinueAudioSession("playback");
   let finished = false;
   const finish = () => {
-    if (finished) return;
+    if (finished || generation !== continueState.recognitionGeneration) return;
     finished = true;
     clearTimeout(continueState.feedbackTimer);
     continueState.feedbackTimer = null;
@@ -475,7 +479,9 @@ function playContinueCorrectAnswer(current, onEnd) {
   // После остановки микрофона даём нативной аудиосессии освободить вход,
   // иначе iPhone иногда проглатывает начало правильного ответа.
   const delay = window.__hifzNativeAudio?.play ? 280 : 80;
+  const generation = continueState.recognitionGeneration;
   setTimeout(() => {
+    if (generation !== continueState.recognitionGeneration) return;
     playContinuePrompt(
       { surahNumber: current.surahNumber, number: current.nextNumber },
       onEnd
@@ -580,11 +586,16 @@ function todayContinuePlan() {
 }
 
 function rememberContinueAnswer(current) {
-  const { day, answers } = todayContinuePlan();
+  const { answers } = todayContinuePlan();
   // Занятие можно закончить и после полуночи. Учитываем ответ в день, когда он дан.
   const last = continueState.mistakes.at(-1);
   const mistake = last && continueItemId(last) === continueItemId(current);
   answers[continueItemId(current)] = mistake ? { spoken: last.spoken, similarity: last.similarity } : true;
+  saveContinueDay();
+}
+
+function saveContinueDay() {
+  const { day, answers } = todayContinuePlan();
   try { localStorage.setItem(CONTINUE_DAY_KEY, JSON.stringify({ day, answers })); }
   catch { /* До закрытия страницы сохраняем прогресс в памяти. */ }
 }
@@ -1366,13 +1377,17 @@ function renderContinueQuestion(options = {}) {
     // Нажатие разблокирует Web Audio на iPhone. Распознавание запускается
     // до подсказки, чтобы Safari не зависал после воспроизведения.
     unlockContinueAudio();
+    const generation = continueState.recognitionGeneration;
     prepareContinueMicrophone().then((granted) => {
+      if (generation !== continueState.recognitionGeneration) return;
       if (granted) startContinueRecognitionBeforeCue(current, true);
       else showContinueManualFallback("Микрофон сайта не включился. Продиктуй аят через микрофон арабской клавиатуры iPhone и нажми «Проверить».");
     });
   });
   continueEl("continue-speak").addEventListener("click", () => {
+    const generation = continueState.recognitionGeneration;
     prepareContinueMicrophone().then((granted) => {
+      if (generation !== continueState.recognitionGeneration) return;
       if (granted) startContinueRecognition(false);
       else showContinueManualFallback("Микрофон сайта не включился. Продиктуй аят через микрофон арабской клавиатуры iPhone и нажми «Проверить».");
     });
@@ -1398,7 +1413,9 @@ function renderContinueQuestion(options = {}) {
   });
   preloadContinueAyah({ surahNumber: current.surahNumber, number: current.nextNumber });
   if (autoPlay && continueEl("continue-auto-speak").checked) {
+    const generation = continueState.recognitionGeneration;
     prepareContinueMicrophone().then((granted) => {
+      if (generation !== continueState.recognitionGeneration) return;
       if (granted && !continueState.answered) startContinueRecognitionBeforeCue(current, true);
       else if (!granted && !continueState.answered) showContinueManualFallback("Автоматический микрофон недоступен. Продиктуй аят через микрофон арабской клавиатуры и нажми «Проверить».");
     });
@@ -1478,6 +1495,7 @@ function renderContinueResult() {
     <div class="result-actions">
       ${nextPart ? '<button id="continue-next-part">Перейти к части ' + nextPart + ' →</button>' : ''}
       <button id="repeat-continue-test">↻ Повторить${continueState.part ? ' часть' : ' всё'}</button>
+      <button type="button" class="continue-restart" id="continue-result-restart" aria-haspopup="dialog">↻ Начать заново</button>
       <button id="choose-continue-settings">К выбору части</button>
     </div>
   </div>`;
@@ -1489,6 +1507,7 @@ function renderContinueResult() {
   });
   if (nextPart) continueEl("continue-next-part").addEventListener("click", () => beginContinueTestWithMicrophone(nextPart));
   continueEl("repeat-continue-test").addEventListener("click", () => beginContinueTestWithMicrophone(continueState.part, true));
+  continueEl("continue-result-restart").addEventListener("click", () => openContinueRestart(false, continueState.part));
   continueEl("choose-continue-settings").addEventListener("click", returnToContinueSetup);
   saveContinueSession("result");
   continueEl("continue-result").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1538,8 +1557,7 @@ function restoreContinueSession() {
         const error = missed.get(id);
         plan.answers[id] = error ? { spoken: error.spoken, similarity: error.similarity } : true;
       }
-      try { localStorage.setItem(CONTINUE_DAY_KEY, JSON.stringify({ day: plan.day, answers: plan.answers })); }
-      catch { /* В приватном режиме сохраняем ответы в памяти. */ }
+      saveContinueDay();
     }
     continueState.repeating = false;
     continueState.paused = false;
@@ -1578,6 +1596,7 @@ function setContinueStartPending(pending) {
   const repeatButton = continueEl("repeat-continue-test");
   if (startButton) startButton.disabled = pending;
   if (repeatButton) repeatButton.disabled = pending;
+  continueEl("continue-test-restart").disabled = pending;
 }
 
 function beginContinueTestWithMicrophone(part = 0, repeat = false) {
@@ -1603,6 +1622,92 @@ function beginContinueTestWithMicrophone(part = 0, repeat = false) {
     }
   }).finally(() => setContinueStartPending(false));
 }
+
+const continueRestartDialog = continueEl("continue-restart-dialog");
+const continueRestartScope = continueEl("continue-restart-scope");
+let continueRestartContext = null;
+
+function describeContinueRestart() {
+  const part = Number(continueRestartScope.value);
+  continueEl("continue-restart-note").textContent = part
+    ? "Начнёшь с первого задания части " + part + ". Её результаты и ошибки за сегодня сбросятся. Остальные части сохранятся."
+    : "Сбросятся результаты и ошибки всех трёх частей «Продолжи аят» за сегодня. Ты вернёшься к выбору части. Другие разделы не изменятся.";
+  continueEl("continue-restart-confirm").textContent = part ? "Начать часть заново" : "Сбросить весь день";
+}
+
+function openContinueRestart(fromTest = false, part) {
+  if (continueRestartDialog.open || continueState.startPending) return;
+  const { day, parts } = todayContinuePlan();
+  if (part === undefined) {
+    const progress = parts.map(continuePartInfo);
+    part = progress.findIndex(info => info.completed.length && !info.done) + 1
+      || progress.findIndex(info => info.done) + 1 || 1;
+  }
+  const active = fromTest && !continueState.answered && !continueState.paused
+    && (continueState.cuePlaying || continueState.recognition || continueState.minuteTimer);
+  continueRestartContext = { day, fromTest, active: Boolean(active) };
+  continueRestartScope.value = String(part);
+  describeContinueRestart();
+  continueRestartDialog.showModal();
+  // Пока открыт диалог, старый ответ не должен засчитываться или переключать задание.
+  clearContinueTimers();
+  stopContinueRecognition();
+  stopContinueAudio();
+  window.speechSynthesis?.cancel();
+  continueState.cuePlaying = false;
+}
+
+function cancelContinueRestart() {
+  const context = continueRestartContext;
+  continueRestartContext = null;
+  continueRestartDialog.close();
+  if (!context?.fromTest || continueEl("continue-test").hidden) return;
+  if (continueState.answered) {
+    continueEl("continue-next-wrap").hidden = false;
+  } else if (context.active) {
+    repeatCurrentContinueAyah();
+  } else if (continueState.paused) {
+    scheduleContinueRecognition(continueState.recognitionGeneration, true);
+  }
+}
+
+function confirmContinueRestart() {
+  const part = Number(continueRestartScope.value);
+  if (!continueRestartContext || ![0, 1, 2, 3].includes(part)) return;
+  const { day, answers, parts } = todayContinuePlan();
+  const sameDay = day === continueRestartContext.day;
+  continueRestartContext = null;
+  continueRestartDialog.close();
+  if (!sameDay) {
+    returnToContinueSetup();
+    return;
+  }
+  for (const item of part ? parts[part - 1] : parts.flat()) {
+    delete answers[continueItemId(item)];
+  }
+  saveContinueDay();
+  clearContinueSession();
+  if (part) {
+    beginContinueTestWithMicrophone(part);
+  } else {
+    continueState.part = 0;
+    continueState.index = continueState.score = continueState.errors = 0;
+    continueState.completedIds.clear();
+    continueState.mistakes = [];
+    continueState.answered = false;
+    returnToContinueSetup();
+  }
+}
+
+continueEl("continue-restart").addEventListener("click", () => openContinueRestart());
+continueEl("continue-test-restart").addEventListener("click", () => openContinueRestart(true, continueState.part));
+continueRestartScope.addEventListener("change", describeContinueRestart);
+continueEl("continue-restart-confirm").addEventListener("click", confirmContinueRestart);
+continueEl("continue-restart-cancel").addEventListener("click", cancelContinueRestart);
+continueRestartDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  cancelContinueRestart();
+});
 
 for (const part of [1, 2, 3]) {
   continueEl("continue-part-" + part).addEventListener("click", () => beginContinueTestWithMicrophone(part));

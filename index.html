@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://yusyfyunus.github.io/arabic-words-game/">
   <meta property="og:image" content="https://yusyfyunus.github.io/arabic-words-game/og.png">
   <title>Арабский тренажёр</title>
-  <link rel="stylesheet" href="style.css?v=20261215-parts">
+  <link rel="stylesheet" href="style.css?v=20261215-restart">
 </head>
 <body>
   <main class="portal-shell library-theme" id="portal-home">
@@ -249,7 +249,11 @@
             <button type="button" id="continue-part-3">Часть 3 · 64 аята</button>
           </div>
         </div>
-        <div class="continue-start-row"><strong>За один раз</strong><button id="start-continue-test">Все 193 аята →</button></div>
+        <div class="continue-start-row">
+          <strong>За один раз</strong>
+          <button id="start-continue-test">Все 193 аята →</button>
+          <button id="continue-restart" type="button" class="continue-restart" aria-haspopup="dialog">↻ Начать заново</button>
+        </div>
         <div class="continue-settings">
           <label><input type="checkbox" id="continue-auto-speak" checked> Произносить аят автоматически</label>
           <span>Разреши микрофон при начале занятия. Он останется готовым между аятами и выключится при выходе. После короткого сигнала начинай читать.</span>
@@ -260,13 +264,31 @@
       </div>
       <div id="continue-test" hidden>
         <div class="continue-test-head">
-          <button id="exit-continue-test">← К выбору части</button>
+          <nav class="continue-test-controls" aria-label="Управление занятием">
+            <button type="button" id="exit-continue-test">← К выбору части</button>
+            <button type="button" id="continue-test-restart" class="continue-restart" aria-haspopup="dialog">↻ Начать заново</button>
+          </nav>
           <div><span id="continue-progress-label">Задание 1</span><strong id="continue-score-label">Получилось 0</strong></div>
           <div class="progress-track"><span id="continue-progress-bar"></span></div>
         </div>
         <div class="continue-question" id="continue-question"></div>
       </div>
       <div id="continue-result" hidden></div>
+      <dialog id="continue-restart-dialog" aria-labelledby="continue-restart-title" aria-describedby="continue-restart-note">
+        <h2 id="continue-restart-title">Начать заново?</h2>
+        <label for="continue-restart-scope">Что повторить с начала?</label>
+        <select id="continue-restart-scope">
+          <option value="1">Часть 1 · 65 аятов</option>
+          <option value="2">Часть 2 · 64 аята</option>
+          <option value="3">Часть 3 · 64 аята</option>
+          <option value="0">Весь день · 193 аята</option>
+        </select>
+        <p id="continue-restart-note" aria-live="polite"></p>
+        <div class="continue-reset-actions">
+          <button type="button" id="continue-restart-cancel" autofocus>Отмена</button>
+          <button type="button" id="continue-restart-confirm">Начать заново</button>
+        </div>
+      </dialog>
     </section>
     <footer class="ayah-source">Материал: все 193 аята сур 114–91. Первый аят проверяется по команде «Начни суру», остальные — как продолжение. Чтение аятов: Айман Сувайд.</footer>
   </main>
@@ -333,7 +355,7 @@
   <script src="game.js?v=20261214-shams-web"></script>
   <script src="ayah-game.js?v=20261214-shams-web"></script>
   <script src="daily-game.js?v=20261214-shams-web"></script>
-  <script src="continue-game.js?v=20261215-parts"></script>
+  <script src="continue-game.js?v=20261215-restart"></script>
   <script src="listen-game.js?v=20261214-shams-web"></script>
   <script src="offline-audio.js?v=20261214-shams-web"></script>
   <script>

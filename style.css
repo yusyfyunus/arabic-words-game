@@ -1033,7 +1033,25 @@ button { color: inherit; }
 .continue-start-row button, .continue-next { padding: 14px 22px; border: 0; border-radius: 11px; background: var(--forest); color: white; cursor: pointer; font-weight: 850; }
 .continue-permission-status { margin: -8px 36px 22px; color: rgba(23,51,43,.58); font-size: 11px; line-height: 1.45; text-align: right; }
 .continue-test-head { padding: 24px 36px 0; }
-.continue-test-head > button { margin-bottom: 20px; padding: 0; border: 0; background: transparent; color: var(--forest); cursor: pointer; font-size: 12px; font-weight: 850; }
+.continue-start-row strong { margin-right: auto; }
+.continue-test-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 14px; }
+.continue-test-controls button { border: 0; background: transparent; padding: 8px 0; color: var(--forest); font-weight: 750; font-size: 13px; cursor: pointer; min-height: 44px; }
+.continue-card button.continue-restart { border: 1px solid var(--line); background: transparent; color: var(--forest); min-height: 44px; border-radius: 11px; padding: 11px 16px; }
+.continue-card button.continue-restart:hover { background: var(--mint); }
+.continue-test-controls button.continue-restart { padding: 8px 10px; }
+#continue-restart-dialog { width: min(390px, calc(100% - 28px)); margin: auto; border: 1px solid var(--line); border-radius: 20px; padding: 24px; color: var(--ink); background: var(--cream); box-shadow: 0 16px 70px #11282030; }
+#continue-restart-dialog::backdrop { background: rgba(15, 41, 32, .48); }
+#continue-restart-dialog h2 { font: 500 28px/1.2 Georgia, serif; margin: 0 0 20px; }
+#continue-restart-dialog label { display: block; font-size: 14px; font-weight: 700; }
+#continue-restart-dialog select { width: 100%; margin-top: 8px; padding: 12px; background: white; border: 1px solid var(--line); border-radius: 10px; color: var(--forest-dark); font: inherit; font-size: 16px; }
+#continue-restart-note { font-size: 15px; line-height: 1.5; margin: 16px 0 20px; color: #435d53; }
+.continue-reset-actions { display: flex; flex-wrap: wrap-reverse; gap: 10px; }
+.continue-reset-actions button { padding: 12px; flex: 1 0 auto; border: 1px solid var(--line); border-radius: 11px; cursor: pointer; font-size: 15px; font-weight: 700; color: var(--forest); background: transparent; }
+#continue-restart-confirm { background: var(--forest); color: white; }
+@media (max-width: 760px) {
+  .continue-start-row:has(.continue-restart) { gap: 10px; }
+  .continue-test-controls button { font-size: 12px; }
+}
 .continue-test-head > div { display: flex; justify-content: space-between; margin-bottom: 9px; color: rgba(23,51,43,.58); font-size: 11px; }
 .continue-test-head strong { color: var(--forest); }
 .continue-question { min-height: 580px; padding: 33px 55px 44px; text-align: center; }
