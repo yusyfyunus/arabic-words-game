@@ -1,7 +1,5 @@
 // «Скажи перевод»: Айман Сувайд читает аят, затем ученица произносит перевод.
-const LISTEN_SURAHS = JUZ30_SURAHS
-  .filter((surah) => surah.number >= 94 && surah.number <= 114)
-  .sort((a, b) => b.number - a.number);
+const LISTEN_SURAHS = STUDIED_SURAHS;
 
 const LISTEN_ITEMS = LISTEN_SURAHS.flatMap((surah) => surah.ayahs.map((ayah) => ({
   ...ayah,
@@ -43,7 +41,7 @@ function shuffleListenItems(items) {
 }
 
 function listenAudioUrl(item) {
-  return `audio/ayman-suwaid/${String(item.surahNumber).padStart(3, "0")}${String(item.number).padStart(3, "0")}.mp3`;
+  return continueAyahAudioUrl(item.surahNumber, item.number);
 }
 
 function listenItemId(item) {
@@ -118,6 +116,7 @@ function loadListenAudioBuffer(url) {
 function playListenAudioElement(item, token, onEnd, onError) {
   const audio = listenState.audioPlayer || new Audio();
   listenState.audioPlayer = audio;
+  audio.crossOrigin = "anonymous";
   audio.src = listenAudioUrl(item);
   audio.preload = "auto";
   audio.playsInline = true;
@@ -357,7 +356,10 @@ function playListenFeedback(correct, text, onEnd) {
     setListenAudioSession("auto");
     onEnd?.();
   };
-  listenState.feedbackTimer = setTimeout(finish, 3800);
+  // Длинный перевод не должен прерываться при переходе к следующему аяту.
+  const canSpeak = window.__hifzNativeTTS?.speak || (!isListenIOS() && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window);
+  const safetyMs = correct || !canSpeak ? 3800 : Math.max(15000, text.length * 220 + 5000);
+  listenState.feedbackTimer = setTimeout(finish, safetyMs);
 
   if (correct) {
     if (window.__hifzNativeAudio?.play) {
@@ -744,7 +746,12 @@ function showListenResult() {
   document.querySelectorAll("[data-listen-error-audio]").forEach((button) => {
     button.addEventListener("click", () => {
       const error = listenState.errors[Number(button.dataset.listenErrorAudio)];
-      if (error) new Audio(listenAudioUrl(error)).play().catch(() => {});
+      if (error) {
+        const player = new Audio();
+        player.crossOrigin = "anonymous";
+        player.src = listenAudioUrl(error);
+        player.play().catch(() => {});
+      }
     });
   });
 }

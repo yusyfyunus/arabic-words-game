@@ -148,6 +148,7 @@ const LESSONS = [{
 }, {
   id: "lesson-13",
   title: "Урок 13 · Ат-Тин",
+  surah: 95,
   words: [
     ["التِّينُ", "Смоковница, инжир"], // Аят 1
     ["طُورٌ", "Гора Синай"], // Аят 2
@@ -161,6 +162,7 @@ const LESSONS = [{
 }, {
   id: "lesson-14",
   title: "Урок 14 · Аль-Инширах",
+  surah: 94,
   words: [
     ["نَشْرَحْ", "Раскрывать, расширять"], // Аят 1
     ["وِزْرَكَ", "Твоё бремя"], // Аят 2
@@ -171,9 +173,89 @@ const LESSONS = [{
     ["فَرَغْتَ", "Освободился, завершил дело"], // Аят 7
     ["فَارْغَبْ", "Устремись, стремись"] // Аят 8
   ].map(([arabic, russian]) => ({ arabic, russian }))
+}, {
+  id: "lesson-15",
+  title: "Урок 15 · Ад-Духа",
+  surah: 93,
+  words: [
+    ["الضُّحَى", "Позднее утро"],
+    ["سَجَى", "Темнеет, затихает (о ночи)"],
+    ["مَا وَدَّعَكَ", "Не покинул тебя"],
+    ["وَلَلْآخِرَةُ", "И, поистине, будущая жизнь"],
+    ["فَتَرْضَى", "И ты будешь доволен"],
+    ["فَآوَى", "И приютил"],
+    ["فَهَدَى", "И наставил на верный путь"],
+    ["عَائِلًا", "Бедным, нуждающимся"],
+    ["فَلَا تَقْهَرْ", "Не обижай, не притесняй"],
+    ["فَلَا تَنْهَرْ", "Не прогоняй"],
+    ["فَحَدِّثْ", "Рассказывай"]
+  ].map(([arabic, russian]) => ({ arabic, russian }))
+}, {
+  id: "lesson-16",
+  title: "Урок 16 · Аль-Ляйль",
+  surah: 92,
+  words: [
+    ["يَغْشَى", "Покрывает тьмой"],
+    ["تَجَلَّى", "Раскрывается, озаряет светом"],
+    ["الْأُنْثَى", "Женщина"],
+    ["سَعْيَكُمْ", "Ваши стремления"],
+    ["وَاتَّقَى", "И проявил богобоязненность"],
+    ["وَصَدَّقَ", "И поверил"],
+    ["لِلْيُسْرَى", "К лёгкости"],
+    ["بَخِلَ", "Был скуп"],
+    ["وَكَذَّبَ", "И счёл ложью, не поверил"],
+    ["لِلْعُسْرَى", "К тяжести"],
+    ["تَرَدَّى", "Упал, низвергся"],
+    ["لَلْهُدَى", "Поистине, наставление на верный путь"],
+    ["الْأُولَى", "Земная жизнь"],
+    ["فَأَنْذَرْتُكُمْ", "Я предостерёг вас"],
+    ["الْأَشْقَى", "Самый несчастный"],
+    ["وَتَوَلَّى", "И отвернулся от истины"],
+    ["الْأَتْقَى", "Самый богобоязненный"],
+    ["يَتَزَكَّى", "Очищается"],
+    ["تُجْزَى", "Возмещается (о благе)"],
+    ["اِبْتِغَاءَ", "В поисках, стремясь обрести"],
+    ["يَرْضَى", "Он будет доволен"]
+  ].map(([arabic, russian]) => ({ arabic, russian }))
+}, {
+  id: "lesson-17",
+  title: "Урок 17 · Аш-Шамс",
+  surah: 91,
+  words: [
+    ["الشَّمْسِ", "Солнце"],
+    ["الْقَمَرِ", "Луна"],
+    ["النَّهَارِ", "День"],
+    ["اللَّيْلِ", "Ночь"],
+    ["بَنَاهَا", "Соорудил его (небо)"],
+    ["طَحَاهَا", "Расстелил её (землю)"],
+    ["نَفْسٍ", "Душа"],
+    ["فُجُورَهَا", "Её греховность"],
+    ["زَكَّاهَا", "Очистил её (душу)"],
+    ["دَسَّاهَا", "Запятнал её грехами"],
+    ["ثَمُودُ", "Самудяне"],
+    ["أَشْقَاهَا", "Самый несчастный из них"],
+    ["نَاقَةَ اللَّهِ", "Верблюдица Аллаха"],
+    ["فَعَقَرُوهَا", "И они убили её (верблюдицу)"],
+    ["عُقْبَاهَا", "Последствия этого"]
+  ].map(([arabic, russian]) => ({ arabic, russian }))
 }];
 
+// В этих уроках каждому аяту соответствует одна карточка, по порядку.
+for (const lesson of LESSONS) {
+  if (!lesson.surah) continue;
+  lesson.words.forEach((word, i) => {
+    word.surahNumber = lesson.surah;
+    word.ayahNumber = i + 1;
+  });
+}
 const WORDS = LESSONS.flatMap((lesson) => lesson.words);
+const lessonButton = (i) => document.getElementById("scope-lesson" + (i ? i + 1 : ""));
+function wordCountLabel(count) {
+  const end = count % 10;
+  const form = count % 100 >= 11 && count % 100 <= 14 ? "слов"
+    : end === 1 ? "слово" : end >= 2 && end <= 4 ? "слова" : "слов";
+  return count + " " + form;
+}
 
 const KEYBOARD = [
   ["ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج", "د", "ذ"],
@@ -398,6 +480,7 @@ function renderSpell(current) {
 }
 
 function render() {
+  stopWordAyah();
   answered = false;
   updateMeta();
   if (!started) {
@@ -497,9 +580,9 @@ function renderPreview() {
       <p class="preview-intro">Прочитай арабские слова с огласовками и их перевод. Когда будешь готова — начинай тест.</p>
       <div class="preview-groups">${previewLessons.map((lesson) => `
         <section class="preview-group">
-          ${scope === "all" ? `<h3>${lesson.title} · ${lesson.words.length} слов</h3>` : ""}
+          ${scope === "all" ? `<h3>${lesson.title} · ${wordCountLabel(lesson.words.length)}</h3>` : ""}
           <div class="preview-word-grid">${lesson.words.map((word) => `
-            <div class="preview-word"><span dir="rtl" lang="ar">${word.arabic}</span><small>${word.russian}</small></div>`).join("")}
+            <div class="preview-word"><span dir="rtl" lang="ar">${word.arabic}</span><small>${word.russian}</small>${wordAudioButton(word)}</div>`).join("")}
           </div>
         </section>`).join("")}</div>
       <button class="start-test-button" id="start-test">Начать тест →</button>
@@ -538,9 +621,10 @@ function renderResult() {
 }
 
 function reset(nextMode = mode, nextScope = scope) {
+  stopWordAyah();
   mode = nextMode;
   scope = nextScope;
-  const orderedQuranLesson = ["lesson-10", "lesson-11", "lesson-12", "lesson-13", "lesson-14"].includes(scope);
+  const orderedQuranLesson = scope.startsWith("lesson-") && Number(scope.slice(7)) >= 10;
   deck = scope === "hard"
     ? []
     : mode === "translate"
@@ -549,20 +633,7 @@ function reset(nextMode = mode, nextScope = scope) {
   index = 0; score = 0; streak = 0; answered = false; started = false; finished = false; mistakes = [];
   $("mode-translate").classList.toggle("active", mode === "translate");
   $("mode-spell").classList.toggle("active", mode === "spell");
-  $("scope-lesson").classList.toggle("active", scope === "lesson-1");
-  $("scope-lesson2").classList.toggle("active", scope === "lesson-2");
-  $("scope-lesson3").classList.toggle("active", scope === "lesson-3");
-  $("scope-lesson4").classList.toggle("active", scope === "lesson-4");
-  $("scope-lesson5").classList.toggle("active", scope === "lesson-5");
-  $("scope-lesson6").classList.toggle("active", scope === "lesson-6");
-  $("scope-lesson7").classList.toggle("active", scope === "lesson-7");
-  $("scope-lesson8").classList.toggle("active", scope === "lesson-8");
-  $("scope-lesson9").classList.toggle("active", scope === "lesson-9");
-  $("scope-lesson10").classList.toggle("active", scope === "lesson-10");
-  $("scope-lesson11").classList.toggle("active", scope === "lesson-11");
-  $("scope-lesson12").classList.toggle("active", scope === "lesson-12");
-  $("scope-lesson13").classList.toggle("active", scope === "lesson-13");
-  $("scope-lesson14").classList.toggle("active", scope === "lesson-14");
+  LESSONS.forEach((lesson, i) => lessonButton(i).classList.toggle("active", scope === lesson.id));
   $("scope-all").classList.toggle("active", scope === "all");
   $("scope-hard").classList.toggle("active", scope === "hard");
   $("mode-translate").parentElement.hidden = scope === "hard";
@@ -581,37 +652,76 @@ function next() {
 
 $("mode-translate").addEventListener("click", () => mode !== "translate" && reset("translate"));
 $("mode-spell").addEventListener("click", () => mode !== "spell" && reset("spell"));
-$("scope-lesson").addEventListener("click", () => scope !== "lesson-1" && reset(mode, "lesson-1"));
-$("scope-lesson2").addEventListener("click", () => scope !== "lesson-2" && reset(mode, "lesson-2"));
-$("scope-lesson3").addEventListener("click", () => scope !== "lesson-3" && reset(mode, "lesson-3"));
-$("scope-lesson4").addEventListener("click", () => scope !== "lesson-4" && reset(mode, "lesson-4"));
-$("scope-lesson5").addEventListener("click", () => scope !== "lesson-5" && reset(mode, "lesson-5"));
-$("scope-lesson6").addEventListener("click", () => scope !== "lesson-6" && reset(mode, "lesson-6"));
-$("scope-lesson7").addEventListener("click", () => scope !== "lesson-7" && reset(mode, "lesson-7"));
-$("scope-lesson8").addEventListener("click", () => scope !== "lesson-8" && reset(mode, "lesson-8"));
-$("scope-lesson9").addEventListener("click", () => scope !== "lesson-9" && reset(mode, "lesson-9"));
-$("scope-lesson10").addEventListener("click", () => scope !== "lesson-10" && reset(mode, "lesson-10"));
-$("scope-lesson11").addEventListener("click", () => scope !== "lesson-11" && reset(mode, "lesson-11"));
-$("scope-lesson12").addEventListener("click", () => scope !== "lesson-12" && reset(mode, "lesson-12"));
-$("scope-lesson13").addEventListener("click", () => scope !== "lesson-13" && reset(mode, "lesson-13"));
-$("scope-lesson14").addEventListener("click", () => scope !== "lesson-14" && reset(mode, "lesson-14"));
+LESSONS.forEach((lesson, i) => {
+  lessonButton(i).addEventListener("click", () => {
+    if (scope !== lesson.id) reset(mode, lesson.id);
+  });
+});
 $("scope-all").addEventListener("click", () => scope !== "all" && reset(mode, "all"));
 $("scope-hard").addEventListener("click", () => scope !== "hard" && reset(mode, "hard"));
 $("restart").addEventListener("click", () => reset());
+
+function wordAudioButton(word) {
+  if (!word.ayahNumber) return "";
+  return `<button type="button" class="word-ayah-play" data-word-surah="${word.surahNumber}" data-word-ayah="${word.ayahNumber}" aria-label="Послушать аят ${word.surahNumber}:${word.ayahNumber}" aria-pressed="false">▶ Аят ${word.ayahNumber}</button>`;
+}
+
+let wordAudio = null;
+function stopWordAyah() {
+  const playing = wordAudio;
+  if (!playing) return;
+  wordAudio = null;
+  if (playing.player) playing.player.pause();
+  else window.__hifzNativeAudio?.stop();
+  playing.button.textContent = "▶ Аят " + playing.button.dataset.wordAyah;
+  playing.button.setAttribute("aria-pressed", "false");
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.(".word-ayah-play");
+  if (!button) {
+    if (event.target.closest?.("[data-open-project], #close-dictionary, #open-dictionary") || event.target === backdrop) stopWordAyah();
+    return;
+  }
+  const wasPlaying = wordAudio?.button === button;
+  stopWordAyah();
+  if (wasPlaying) return;
+  const path = continueAyahAudioUrl(button.dataset.wordSurah, button.dataset.wordAyah);
+  const playback = { button, player: null };
+  wordAudio = playback;
+  button.textContent = "■ Аят " + button.dataset.wordAyah;
+  button.setAttribute("aria-pressed", "true");
+  const done = (failed = false) => {
+    if (wordAudio !== playback) return;
+    stopWordAyah();
+    if (failed) button.textContent = "Повторить ↻";
+  };
+  if (window.__hifzNativeAudio?.play) {
+    window.__hifzNativeAudio.play(path).then(() => done(), () => done(true));
+  } else {
+    const player = playback.player = new Audio();
+    player.crossOrigin = "anonymous";
+    player.src = path;
+    player.onended = () => done();
+    player.onerror = () => done(true);
+    player.play().catch(() => done(true));
+  }
+});
+window.addEventListener("pagehide", stopWordAyah);
 
 const backdrop = $("dictionary-backdrop");
 let dictionaryOffset = 0;
 $("word-list").innerHTML = LESSONS.map((lesson) => {
   const rows = lesson.words.map((word, i) => `
     <div class="word-row"><span class="word-index">${String(dictionaryOffset + i + 1).padStart(2, "0")}</span>
-    <span class="word-russian">${word.russian}</span><span class="word-arabic" dir="rtl" lang="ar">${word.arabic}</span></div>`).join("");
+    <span class="word-russian">${word.russian}${wordAudioButton(word)}</span><span class="word-arabic" dir="rtl" lang="ar">${word.arabic}</span></div>`).join("");
   dictionaryOffset += lesson.words.length;
-  return `<div class="lesson-list-label"><span>${lesson.title}</span><small>${lesson.words.length} слов</small></div>${rows}`;
+  return `<div class="lesson-list-label"><span>${lesson.title}</span><small>${wordCountLabel(lesson.words.length)}</small></div>${rows}`;
 }).join("");
 $("open-dictionary").addEventListener("click", () => { backdrop.hidden = false; });
 $("close-dictionary").addEventListener("click", () => { backdrop.hidden = true; });
 backdrop.addEventListener("click", (event) => { if (event.target === backdrop) backdrop.hidden = true; });
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") backdrop.hidden = true; });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") { stopWordAyah(); backdrop.hidden = true; } });
 
 saveHardWords();
 reset();

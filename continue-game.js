@@ -1,10 +1,8 @@
 // «Начни или продолжи аят»: приложение называет суру либо произносит один аят,
 // а пользователь читает первый либо следующий аят. Ответ проверяется без огласовок.
-const CONTINUE_SURAHS = JUZ30_SURAHS
-  .filter((surah) => surah.number >= 94 && surah.number <= 114)
-  .sort((a, b) => b.number - a.number);
-const AYMAN_SOWAID_AUDIO_BASE = "audio/ayman-suwaid/";
-const CONTINUE_SESSION_KEY = "kalimat-continue-session-v10";
+const CONTINUE_SURAHS = STUDIED_SURAHS;
+const AYMAN_SOWAID_AUDIO_BASE = "https://everyayah.com/data/Ayman_Sowaid_64kbps/";
+const CONTINUE_SESSION_KEY = "kalimat-continue-session-v11";
 const CONTINUE_SILENCE_GRACE_MS = 5000;
 const CONTINUE_NATIVE_SILENCE_GRACE_MS = 1600;
 
@@ -165,6 +163,7 @@ function speakContinueText(text, language, rate, onEnd) {
 function stopContinueAudio() {
   continueState.audioToken += 1;
   if (window.__hifzNativeAudio?.stop) window.__hifzNativeAudio.stop();
+  window.__hifzNativeTTS?.stop();
   if (continueState.audioSource) {
     continueState.audioSource.onended = null;
     try { continueState.audioSource.stop(0); } catch (error) { /* источник уже остановлен */ }
@@ -267,6 +266,7 @@ function preloadContinueAyah(ayah) {
 function playContinueAyahElement(ayah, token, onEnd, onError) {
   const audio = continueState.audioPlayer || new Audio();
   continueState.audioPlayer = audio;
+  audio.crossOrigin = "anonymous";
   audio.src = continueAyahAudioUrl(ayah.surahNumber, ayah.number);
   audio.preload = "auto";
   audio.playsInline = true;
@@ -364,6 +364,10 @@ function playContinueQuestionCue(item, onEnd) {
     onEnd?.();
   };
   if (item.isSurahStart) {
+    if (window.__hifzNativeTTS?.speak) {
+      window.__hifzNativeTTS.speak(`Начни суру ${item.surahName}`, "ru-RU").then(finish, finish);
+      return;
+    }
     // На iPhone speechSynthesis перед SpeechRecognition нередко оставляет
     // микрофон без onresult. Название уже крупно показано на экране, поэтому
     // там безопасно переходим сразу к сигналу начала ответа.
@@ -753,7 +757,7 @@ function continueRecognitionErrorMessage(error) {
     "service-not-allowed": "Браузер запретил распознавание речи. Открой публичный сайт через HTTPS в Safari или Chrome.",
     "audio-capture": "Микрофон не найден или занят другим приложением. Закрой диктофон или звонок и попробуй снова.",
     "no-speech": "Пока не услышала речь — продолжаю слушать.",
-    "network": "Служба распознавания речи сейчас недоступна. Проверь интернет: запись Аймана работает без него, но распознавание на iPhone требует соединения.",
+    "network": "Служба распознавания речи сейчас недоступна. Проверь подключение к интернету для распознавания речи.",
     "language-not-supported": "Этот браузер не распознаёт арабскую речь. Попробуй Safari или Chrome с языком арабского в настройках телефона."
   };
   return messages[error] || `Микрофон остановился (${error || "неизвестная ошибка"}). Нажми кнопку и попробуй ещё раз.`;
@@ -1073,7 +1077,7 @@ function startContinueRecognitionBeforeCue(current, automatic = true, afterCue) 
   // телефон слышит динамик, смешивает вопрос с ответом ученицы и может сам
   // завершить распознавание ещё до начала ответа.
   if (status) status.textContent = current.isSurahStart
-    ? isContinueIOS()
+    ? isContinueIOS() && !window.__hifzNativeTTS?.speak
       ? "Название суры показано на экране. После короткого сигнала микрофон начнёт слушать тебя."
       : "Слушай название суры. После короткого сигнала микрофон начнёт слушать тебя."
     : "Слушай аят Аймана Сувайда. После короткого сигнала микрофон начнёт слушать тебя.";

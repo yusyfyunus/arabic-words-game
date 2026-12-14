@@ -2,7 +2,6 @@ const portalViews = {
   home: document.getElementById("portal-home"),
   words: document.getElementById("words-app"),
   ayahs: document.getElementById("ayah-app"),
-  tafsir: document.getElementById("tafsir-app"),
   daily: document.getElementById("daily-app"),
   continue: document.getElementById("continue-app"),
   listen: document.getElementById("listen-app")
@@ -59,9 +58,7 @@ const allAyahs = JUZ30_SURAHS.flatMap((surah) => surah.ayahs.map((ayah) => {
   return item;
 }));
 
-const SURAH_FACT_SURAHS = JUZ30_SURAHS
-  .filter((surah) => surah.number >= 94 && surah.number <= 114)
-  .sort((a, b) => b.number - a.number);
+const SURAH_FACT_SURAHS = STUDIED_SURAHS;
 
 const ayahElement = (id) => document.getElementById(id);
 const escapeText = (value) => String(value)
@@ -318,7 +315,7 @@ function renderAyahQuestion() {
   ayahElement("ayah-score-label").textContent = `Верно ${ayahState.score}`;
   ayahElement("ayah-progress-bar").style.width = `${progress}%`;
   ayahElement("ayah-question").innerHTML = `
-    <div class="ayah-reference"><span>Сура ${current.surahNumber}. ${escapeText(current.surahName)}</span><strong>${isSurahQuestion ? surahConfig.referenceStrong : `Аят ${current.number}`}</strong></div>
+    <div class="ayah-reference"><span>Сура ${current.type === "surah-facts" ? "" : `${current.surahNumber}. `}${escapeText(current.surahName)}</span><strong>${isSurahQuestion ? surahConfig.referenceStrong : `Аят ${current.number}`}</strong></div>
     <p class="prompt">${isSurahQuestion ? surahConfig.prompt : (isArabicPrompt ? "Выбери перевод аята" : "Выбери аят на арабском")}</p>
     <div class="ayah-prompt ${isSurahQuestion || isArabicPrompt ? "arabic-prompt" : "russian-prompt"}" ${isSurahQuestion || isArabicPrompt ? 'dir="rtl" lang="ar"' : ""}>${escapeText(isSurahQuestion ? surahConfig.display : (isArabicPrompt ? current.arabic : current.russian))}</div>
     <button class="reveal-answers" id="reveal-ayah-answers">Показать варианты ответов</button>
@@ -484,6 +481,18 @@ renderSurahPickers();
 updateAyahSetup();
 
 document.addEventListener("DOMContentLoaded", () => {
+  if (location.hash === "#offline-audio") {
+    openProject("home", { remember: false, scrollBehavior: "auto" });
+    requestAnimationFrame(() => document.getElementById("offline-audio").scrollIntoView());
+    return;
+  }
+  const lesson = new URLSearchParams(location.search).get("lesson");
+  if (lesson && LESSONS.some(entry => entry.id === "lesson-" + lesson)) {
+    openProject("words", { remember: false, scrollBehavior: "auto" });
+    reset("translate", "lesson-" + lesson);
+    requestAnimationFrame(() => document.getElementById("question-block").scrollIntoView({block: "start"}));
+    return;
+  }
   let savedProject = "home";
   try { savedProject = localStorage.getItem(ACTIVE_PROJECT_KEY) || "home"; } catch (error) { /* оставляем главную */ }
   if (portalViews[savedProject]) openProject(savedProject, { remember: false, scrollBehavior: "auto" });

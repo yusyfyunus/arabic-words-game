@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://yusyfyunus.github.io/arabic-words-game/">
   <meta property="og:image" content="https://yusyfyunus.github.io/arabic-words-game/og.png">
   <title>Арабский тренажёр</title>
-  <link rel="stylesheet" href="style.css?v=20261118-inshirah">
+  <link rel="stylesheet" href="style.css?v=20261214-shams-web">
 </head>
 <body>
   <main class="portal-shell library-theme" id="portal-home">
@@ -41,39 +41,40 @@
       <button class="project-choice ayahs-choice" data-open-project="ayahs">
         <span class="project-number">02</span><span class="project-arabic" lang="ar" dir="rtl">آيَاتٌ</span>
         <small>Учим перевод аятов</small><strong>30-й джуз</strong>
-        <p>37 сур · 564 аята · перевод «Калям Шариф» · тест номеров 114–94.</p><i>Выбрать суру →</i>
+        <p>37 сур · 564 аята · перевод «Калям Шариф» · тест номеров 114–91.</p><i>Выбрать суру →</i>
       </button>
       <button class="project-choice full-juz-choice" data-open-project="full-juz">
         <span class="project-number">03</span><span class="project-arabic" lang="ar" dir="rtl">جُزْءُ عَمَّ</span>
         <small>Общий тест по всем сурам</small><strong>Весь 30-й джуз</strong>
         <p>37 сур · 564 аята · оба направления · 1202 задания.</p><i>Начать общий тест →</i>
       </button>
-      <button class="project-choice tafsir-choice" data-open-project="tafsir">
-        <span class="project-number">04</span><span class="project-arabic" lang="ar" dir="rtl">تَفْسِيرٌ</span>
-        <small>Понимаем смысл глубже</small><strong>Закрепляем тафсир</strong>
-        <p>21 короткая сура с обстоятельствами ниспослания и проверкой источников.</p><i>Изучить двадцать одну суру →</i>
-      </button>
       <button class="project-choice daily-choice" data-open-project="daily">
-        <span class="project-number">05</span><span class="project-arabic" lang="ar" dir="rtl">مُرَاجَعَةٌ</span>
+        <span class="project-number">04</span><span class="project-arabic" lang="ar" dir="rtl">مُرَاجَعَةٌ</span>
         <small>Закрепляем каждый день</small><strong>Быстрый тест</strong>
-        <p>Весь пройденный материал до «Аль-Инширах», разделённый на 7 удобных дней.</p><i>Выбрать день →</i>
+        <p>Весь пройденный материал до «Аш-Шамс», разделённый на 7 удобных дней.</p><i>Выбрать день →</i>
       </button>
       <button class="project-choice continue-choice" data-open-project="continue">
-        <span class="project-number">06</span><span class="project-arabic" lang="ar" dir="rtl">تَابِعْ</span>
+        <span class="project-number">05</span><span class="project-arabic" lang="ar" dir="rtl">تَابِعْ</span>
         <small>Чтение Аймана Сувайда</small><strong>Продолжи аят</strong>
         <p>Я называю суру или читаю аят, а ты начинаешь её либо продолжаешь следующий аят.</p><i>Начать чтение →</i>
       </button>
       <button class="project-choice listen-choice" data-open-project="listen">
-        <span class="project-number">07</span><span class="project-arabic" lang="ar" dir="rtl">اِسْتَمِعْ</span>
+        <span class="project-number">06</span><span class="project-arabic" lang="ar" dir="rtl">اِسْتَمِعْ</span>
         <small>Слушаем и переводим</small><strong>Скажи перевод</strong>
         <p>Айман Сувайд читает аят по-арабски, а ты произносишь его перевод по-русски.</p><i>Начать проверку →</i>
       </button>
       <a class="project-choice recitation-choice" href="juz-audio/">
-        <span class="project-number">08</span><span class="project-arabic" lang="ar" dir="rtl">تَابِعْ</span>
+        <span class="project-number">07</span><span class="project-arabic" lang="ar" dir="rtl">تَابِعْ</span>
         <small>Айман читает — ты продолжаешь</small><strong>Продолжи аят: 28–30</strong>
         <p>Три отдельных раздела: 30-й, 29-й и 28-й джузы. Услышь предыдущий аят и произнеси следующий.</p><i>Выбрать джуз →</i>
       </a>
     </section>
+    <footer class="ayah-source offline-audio" id="offline-audio">
+      <button type="button" class="dictionary-button" id="save-audio" hidden>Сохранить 193 записи на неделю</button>
+      <p id="audio-progress" role="status"></p>
+      Чтение: Айман Сувайд · <a href="https://everyayah.com/recitations_ayat.html" target="_blank" rel="noopener">EveryAyah</a>.
+      Quran data provided by <a href="https://quran.foundation/" target="_blank" rel="noopener">Quran Foundation</a>.
+    </footer>
   </main>
 
   <main class="page-shell" id="words-app" hidden>
@@ -85,9 +86,9 @@
       <button class="dictionary-button" id="open-dictionary"><span aria-hidden="true">☰</span> Все слова</button>
     </header>
     <section class="hero" id="game">
-      <p class="eyebrow">14 уроков · 201 слово · твой личный тренажёр</p>
+      <p class="eyebrow">17 уроков · 248 слов · твой личный тренажёр</p>
       <h1>Запомни слово.<br><em>Узнай его с первого взгляда.</em></h1>
-      <p class="intro">Короткие раунды на перевод и написание — по словам с твоих фотографий.</p>
+      <p class="intro">Выбери урок, чтобы повторить перевод и написание. В уроках 13–17 можно послушать аят к каждому слову.</p>
     </section>
     <section class="game-card" aria-live="polite">
       <div class="lesson-switch" aria-label="Выбор урока">
@@ -105,7 +106,10 @@
         <button id="scope-lesson12"><span>Двенадцатый урок</span><strong>Урок 12 · Аль-Аляк</strong><small>19 слов</small></button>
         <button id="scope-lesson13"><span>Тринадцатый урок</span><strong>Урок 13 · Ат-Тин</strong><small>8 слов</small></button>
         <button id="scope-lesson14"><span>Четырнадцатый урок</span><strong>Урок 14 · Аль-Инширах</strong><small>8 слов</small></button>
-        <button id="scope-all"><span>Общий повтор</span><strong>Повторить всё</strong><small>201 слово пройдено</small></button>
+        <button id="scope-lesson15"><span>Пятнадцатый урок</span><strong>Урок 15 · Ад-Духа</strong><small>11 слов</small></button>
+        <button id="scope-lesson16"><span>Шестнадцатый урок</span><strong>Урок 16 · Аль-Ляйль</strong><small>21 слово</small></button>
+        <button id="scope-lesson17"><span>Семнадцатый урок</span><strong>Урок 17 · Аш-Шамс</strong><small>15 слов</small></button>
+        <button id="scope-all"><span>Общий повтор</span><strong>Повторить всё</strong><small>248 слов</small></button>
         <button id="scope-hard"><span>Личный тест</span><strong>Трудные слова</strong><small id="scope-hard-count">0 выбрано</small></button>
       </div>
       <div class="mode-switch" aria-label="Режим игры">
@@ -169,9 +173,9 @@
           <div class="sticky-start"><div><small>В тесте</small><strong id="custom-start-label">Выбери хотя бы одну суру</strong></div><button id="start-custom-test" disabled>Начать тест</button></div>
         </div>
         <div id="surah-facts-panel" hidden>
-          <div class="ayah-setup-heading"><div><p class="eyebrow">21 сура · 114–94</p><h2>Номер и аяты одним вопросом</h2></div><p>В каждом вопросе сразу выбери номер суры и количество аятов.</p></div>
+          <div class="ayah-setup-heading"><div><p class="eyebrow">24 суры · 114–91</p><h2>Номер и аяты одним вопросом</h2></div><p>В каждом вопросе сразу выбери номер суры и количество аятов.</p></div>
           <div class="surah-grid" id="surah-facts-grid"></div>
-          <div class="sticky-start"><div><small>В тесте</small><strong>21 задание · суры 114–94</strong></div><button id="start-surah-facts-test">Начать тест</button></div>
+          <div class="sticky-start"><div><small>В тесте</small><strong>24 задания · суры 114–91</strong></div><button id="start-surah-facts-test">Начать тест</button></div>
         </div>
       </div>
       <div id="ayah-test" hidden>
@@ -194,7 +198,7 @@
       <span class="juz-pill">7 дней</span>
     </header>
     <section class="daily-hero" id="daily-start">
-      <p class="eyebrow">Ежедневное закрепление · до Аль-Инширах</p>
+      <p class="eyebrow">Ежедневное закрепление · до «Аш-Шамс»</p>
       <h1>Немного каждый день.<br><em>Всё запомнится.</em></h1>
       <p>Слова, перевод аятов и номер суры с количеством аятов — в коротких смешанных тестах.</p>
     </section>
@@ -216,7 +220,7 @@
       </div>
       <div id="daily-result" hidden></div>
     </section>
-    <footer class="ayah-source">Материал: слова из уроков 1–14 и перевод смыслов «Калям Шариф» для сур 114–94.</footer>
+    <footer class="ayah-source">Материал: слова из уроков 1–17 и перевод смыслов «Калям Шариф» для сур 114–91.</footer>
   </main>
 
   <main class="continue-shell" id="continue-app" hidden>
@@ -226,7 +230,7 @@
       <span class="juz-pill">На слух</span>
     </header>
     <section class="continue-hero" id="continue-start">
-      <p class="eyebrow">Повторение на слух · суры 114–94</p>
+      <p class="eyebrow">Повторение на слух · суры 114–91</p>
       <h1>Я называю суру или читаю аят.<br><em>Ты начинаешь или продолжаешь.</em></h1>
       <p>Для первого аята приложение называет суру. Для остальных читает предыдущий аят — затем проверяет твой ответ по словам.</p>
     </section>
@@ -240,9 +244,9 @@
           <label><input type="checkbox" id="continue-auto-speak" checked> Произносить аят автоматически</label>
           <span>Разреши микрофон при начале занятия. Он останется готовым между аятами и выключится при выходе. После короткого сигнала начинай читать.</span>
         </div>
-        <p class="continue-compatibility">Каждый новый тест включает все 146 пройденных аятов и перемешивает их между всеми сурами: подряд одна сура не идёт, а задания внутри теста не повторяются. Аудио Аймана Сувайда хранится в сайте и работает без интернета. Во время ответа скажи «повтори аят», «подожди» или «продолжай» — запись повторится, отсчёт остановится или возобновится. Для проверки голосом открой сайт через localhost или HTTPS и разреши доступ к микрофону. Само распознавание речи может зависеть от поддержки браузера.</p>
+        <p class="continue-compatibility">Все 193 аята из 24 сур идут вразброс, без повторов внутри теста. Во время ответа можно сказать «повтори аят», «подожди» или «продолжай». На главной странице можно сохранить записи на неделю для прослушивания без интернета. Для распознавания речи может понадобиться интернет.</p>
         <p class="continue-origin-notice" id="continue-origin-notice" hidden>Сейчас открыт отдельный файл. Для голосовой проверки на iPhone открой <a href="https://yusyfyunus.github.io/arabic-words-game/">публичную HTTPS-версию</a>. В Safari выбери «аА» → «Настройки веб-сайта» → «Микрофон» → «Разрешить».</p>
-        <div class="continue-start-row"><strong>146 аятов · все суры 114–94</strong><button id="start-continue-test">Начать занятие →</button></div>
+        <div class="continue-start-row"><strong>193 аята · все суры 114–91</strong><button id="start-continue-test">Начать занятие →</button></div>
         <p class="continue-permission-status" id="continue-permission-status">На iPhone разреши микрофон один раз при начале занятия. Затем Safari будет сам слушать и проверять каждый ответ.</p>
       </div>
       <div id="continue-test" hidden>
@@ -255,17 +259,17 @@
       </div>
       <div id="continue-result" hidden></div>
     </section>
-    <footer class="ayah-source">Материал: все 146 аятов сур 114–94. Первый аят проверяется по команде «Начни суру», остальные — как продолжение. Чтение аятов: Айман Сувайд.</footer>
+    <footer class="ayah-source">Материал: все 193 аята сур 114–91. Первый аят проверяется по команде «Начни суру», остальные — как продолжение. Чтение аятов: Айман Сувайд.</footer>
   </main>
 
   <main class="listen-shell" id="listen-app" hidden>
     <header class="topbar listen-topbar">
       <button class="back-project" data-open-project="home">← Разделы</button>
       <a class="brand" href="#listen-start"><span class="brand-mark listen-mark">س</span><span>Скажи перевод</span></a>
-      <span class="juz-pill">146 аятов</span>
+      <span class="juz-pill">193 аята</span>
     </header>
     <section class="listen-hero" id="listen-start">
-      <p class="eyebrow">Слушаем и переводим · суры 114–94</p>
+      <p class="eyebrow">Слушаем и переводим · суры 114–91</p>
       <h1>Слушай аят.<br><em>Скажи его перевод.</em></h1>
       <p>Айман Сувайд читает по-арабски, затем микрофон слушает твой перевод и проверяет его по смысловым словам.</p>
     </section>
@@ -276,19 +280,19 @@
           <p>Можно отвечать по порядку или перемешать все аяты между сурами. На каждый ответ даётся одна минута.</p>
         </div>
         <div class="listen-settings">
-          <label><input type="radio" name="listen-order" value="ordered" checked> По порядку: от «Ан-Нас» до «Аль-Инширах»</label>
+          <label><input type="radio" name="listen-order" value="ordered" checked> По порядку: от «Ан-Нас» до «Аш-Шамс»</label>
           <label><input type="radio" name="listen-order" value="random"> Вразброс: аяты из разных сур</label>
           <label><input type="checkbox" id="listen-auto-next" checked> Автоматически переходить к следующему аяту</label>
           <span>На iPhone нажми «Начать проверку» и разреши микрофон один раз. После каждого аята Safari сам будет слушать русский перевод и проверять его.</span>
         </div>
         <p class="listen-origin-notice" id="listen-origin-notice" hidden>Сейчас открыт отдельный файл. Голосовая проверка на iPhone работает в <a href="https://yusyfyunus.github.io/arabic-words-game/">публичной HTTPS-версии</a>. В Safari открой «аА» → «Настройки веб-сайта» → «Микрофон» → «Разрешить».</p>
-        <div class="listen-start-row"><strong>146 аятов · 21 сура</strong><button id="start-listen-session">Начать проверку →</button></div>
+        <div class="listen-start-row"><strong>193 аята · 24 суры</strong><button id="start-listen-session">Начать проверку →</button></div>
         <p class="listen-permission-status" id="listen-permission-status">Микрофон включится один раз при начале занятия и выключится при выходе из голосового раздела.</p>
       </div>
       <div id="listen-player" hidden>
         <div class="listen-player-head">
           <button id="exit-listen-session">← К настройкам</button>
-          <div><span id="listen-progress-label">Аят 1 из 146</span><strong id="listen-surah-label">Ан-Нас · 1</strong></div>
+          <div><span id="listen-progress-label">Аят 1 из 193</span><strong id="listen-surah-label">Ан-Нас · 1</strong></div>
           <div class="progress-track"><span id="listen-progress-bar"></span></div>
         </div>
         <div class="listen-content">
@@ -313,52 +317,26 @@
       </div>
       <div id="listen-result" hidden></div>
     </section>
-    <footer class="ayah-source">Все 146 аятов сур 114–94. Арабское чтение: Айман Сувайд. Ответ ученицы проверяется по переводу смыслов «Калям Шариф», ДУМ Республики Татарстан.</footer>
+    <footer class="ayah-source">Все 193 аята сур 114–91. Арабское чтение: Айман Сувайд. Ответ ученицы проверяется по переводу смыслов «Калям Шариф», ДУМ Республики Татарстан.</footer>
   </main>
 
-  <main class="tafsir-shell" id="tafsir-app" hidden>
-    <header class="topbar tafsir-topbar">
-      <button class="back-project" data-open-project="home">← Разделы</button>
-      <a class="brand" href="#tafsir-start"><span class="brand-mark tafsir-mark">ت</span><span>Закрепляем тафсир</span></a>
-      <span class="juz-pill">21 сура</span>
-    </header>
-    <section class="tafsir-hero" id="tafsir-start">
-      <p class="eyebrow">Краткий смысл · проверка понимания</p>
-      <h1>Не только прочитать.<br><em>Понять и запомнить.</em></h1>
-      <p>Изучи краткое объяснение каждого аята, затем проверь себя в двух направлениях.</p>
-    </section>
-    <section class="tafsir-card">
-      <div id="tafsir-setup">
-        <div class="tafsir-setup-heading">
-          <div><p class="eyebrow">Раздел для изучения</p><h2>Выбери суру</h2></div>
-          <p>Двадцать одна короткая сура: обстоятельства ниспослания, степень достоверности, главные аяты и скрытые варианты в тесте.</p>
-        </div>
-        <div class="tafsir-surah-grid" id="tafsir-surah-grid"></div>
-      </div>
-      <div id="tafsir-study" hidden></div>
-      <div id="tafsir-test" hidden></div>
-      <div id="tafsir-result" hidden></div>
-    </section>
-    <footer class="ayah-source">Краткие объяснения составлены по материалам <a href="https://azan.ru/tafsir" target="_blank" rel="noopener">тафсира Azan.ru</a>, достоверных хадисов и классических толкований. Для подробного изучения переходи к полным источникам внутри каждой суры.</footer>
-  </main>
-
-  <script src="juz30-data.js"></script>
-  <script src="game.js?v=20261118-inshirah"></script>
-  <script src="ayah-game.js?v=20261118-inshirah"></script>
-  <script src="daily-game.js?v=20261118-inshirah"></script>
-  <script src="continue-game.js?v=20261118-inshirah"></script>
-  <script src="listen-game.js?v=20261118-inshirah"></script>
-  <script src="tafsir-game.js?v=20261118-inshirah"></script>
+  <script src="juz30-data.js?v=20261214-shams-web"></script>
+  <script src="game.js?v=20261214-shams-web"></script>
+  <script src="ayah-game.js?v=20261214-shams-web"></script>
+  <script src="daily-game.js?v=20261214-shams-web"></script>
+  <script src="continue-game.js?v=20261214-shams-web"></script>
+  <script src="listen-game.js?v=20261214-shams-web"></script>
+  <script src="offline-audio.js?v=20261214-shams-web"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       let reloadingForUpdate = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (reloadingForUpdate || sessionStorage.getItem("kalimat-sw-20261118-inshirah")) return;
+        if (reloadingForUpdate || sessionStorage.getItem("kalimat-sw-20261214-shams-web")) return;
         reloadingForUpdate = true;
-        sessionStorage.setItem("kalimat-sw-20261118-inshirah", "1");
+        sessionStorage.setItem("kalimat-sw-20261214-shams-web", "1");
         location.reload();
       });
-      navigator.serviceWorker.register("./sw.js")
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {});
     }

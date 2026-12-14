@@ -1,6 +1,4 @@
-const DAILY_SURAHS = JUZ30_SURAHS
-  .filter((surah) => surah.number >= 94 && surah.number <= 114)
-  .sort((a, b) => b.number - a.number);
+const DAILY_SURAHS = STUDIED_SURAHS;
 
 const DAILY_DAYS = 7;
 
@@ -15,7 +13,7 @@ function dailyWeekId(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-const DAILY_PROGRESS_KEY = `kalimat-daily-progress-v7-${dailyWeekId()}`;
+const DAILY_PROGRESS_KEY = `kalimat-daily-progress-v8-${dailyWeekId()}`;
 const DAILY_AYAH_ENTRIES = DAILY_SURAHS.flatMap((surah) => surah.ayahs.map((ayah) => ({
   ...ayah,
   surahNumber: surah.number,
@@ -96,6 +94,11 @@ function dailyKindCount(day, kind) {
   return day.filter((unit) => unit.kind === kind).length;
 }
 
+function dailyTaskCount(n) {
+  const end = n % 10, teen = n % 100 >= 11 && n % 100 <= 14;
+  return n + " " + (teen ? "заданий" : end === 1 ? "задание" : end >= 2 && end <= 4 ? "задания" : "заданий");
+}
+
 function renderDailySetup() {
   dailyElement("daily-setup").hidden = false;
   dailyElement("daily-test").hidden = true;
@@ -105,7 +108,7 @@ function renderDailySetup() {
     return `
     <button class="daily-day-card ${result ? "completed" : ""}" data-daily-day="${index}">
       <span class="daily-day-number">${String(index + 1).padStart(2, "0")}</span>
-      <span class="daily-day-copy"><strong>День ${index + 1}</strong><small>${day.length} заданий</small>
+      <span class="daily-day-copy"><strong>День ${index + 1}</strong><small>${dailyTaskCount(day.length)}</small>
         <em>Слова ${dailyKindCount(day, "word")} · Аяты ${dailyKindCount(day, "ayah")} · Номер + аяты ${dailyKindCount(day, "facts")}</em>
         ${result ? `<em class="daily-completed-label">✓ Пройдено · ошибок: ${result.errors}</em>` : ""}
       </span><span class="daily-day-arrow">${result ? "Повторить →" : "Начать →"}</span>
@@ -171,7 +174,7 @@ function renderDailyQuestion() {
   const display = isFacts || isArabicPrompt ? (isFacts ? current.arabicSurahName : current.arabic) : current.russian;
   const options = dailyOptions(current);
   const reference = isFacts
-    ? `Сура ${current.surahNumber}. ${current.surahName}`
+    ? `Сура «${current.surahName}»`
     : current.kind === "word"
       ? `${current.lessonTitle} · слово`
       : `Сура ${current.surahNumber}. ${current.surahName} · аят ${current.number}`;
