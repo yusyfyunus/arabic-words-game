@@ -3,8 +3,7 @@
 const CONTINUE_SURAHS = STUDIED_SURAHS;
 const AYMAN_SOWAID_AUDIO_BASE = "https://everyayah.com/data/Ayman_Sowaid_64kbps/";
 const CONTINUE_SESSION_KEY = "kalimat-continue-session-v11";
-const CONTINUE_SILENCE_GRACE_MS = 5000;
-const CONTINUE_NATIVE_SILENCE_GRACE_MS = 1600;
+const CONTINUE_PARTIAL_GRACE_MS = 5000;
 
 function shuffleContinueItems(items) {
   const result = [...items];
@@ -108,6 +107,7 @@ const continueState = {
   microphoneRequestGeneration: 0,
   listenUntil: 0,
   speechTimer: null,
+  checkAt: 0,
   minuteTimer: null,
   nextTimer: null,
   speechWatchdogTimer: null,
@@ -822,7 +822,23 @@ function recoverHungContinueRecognition(generation, automatic, recognition) {
   });
 }
 
-function handleContinueTranscript(finalText, generation, automatic) {
+// Порог зачёта (50%) не означает, что ученица уже закончила читать.
+// Ускоряем только проверку. Даже final в Safari может быть частью аята.
+function continueCheckDelay(transcript, isFinal) {
+  const expected = normalizeArabic(continueState.deck[continueState.index].nextArabic);
+  const heard = normalizeArabic(transcript);
+  if (heard && heard === expected) return isFinal ? 180 : 380;
+  const words = heard.split(" ");
+  const target = expected.split(" ");
+  if (expected.startsWith(heard)) return CONTINUE_PARTIAL_GRACE_MS;
+  if (words.length < target.length) {
+    const hasOverlap = words.some(word => target.includes(word));
+    if (hasOverlap || words.length < 2 || words.length * 2 < target.length) return CONTINUE_PARTIAL_GRACE_MS;
+  }
+  return isFinal ? 650 : 1200;
+}
+
+function handleContinueTranscript(finalText, generation, isFinal) {
   if (!finalText || generation !== continueState.recognitionGeneration || continueState.answered) return;
   if (continueState.paused) {
     if (isContinueResumeCommand(finalText)) resumeContinueListening();
@@ -841,12 +857,17 @@ function handleContinueTranscript(finalText, generation, automatic) {
   // Внутри одного сеанса SpeechRecognition каждый раз присылает более полную
   // версию текущей фразы. Храним её отдельно; завершённые сеансы остаются в
   // spokenParts, чтобы пауза внутри длинного аята не обрезала начало ответа.
+  const unchanged = continueState.currentTranscript === answerText;
   continueState.currentTranscript = answerText;
+  const delay = continueCheckDelay(collectContinueTranscript(), isFinal);
+  // Дубли одного результата не должны бесконечно отодвигать проверку.
+  if (unchanged && continueState.speechTimer && Date.now() + delay >= continueState.checkAt) return;
   clearTimeout(continueState.speechTimer);
-  continueState.speechTimer = setTimeout(
-    () => evaluateContinueRecitation(collectContinueTranscript()),
-    window.__hifzNativeSpeechInstalled ? CONTINUE_NATIVE_SILENCE_GRACE_MS : CONTINUE_SILENCE_GRACE_MS
-  );
+  continueState.checkAt = Date.now() + delay;
+  continueState.speechTimer = setTimeout(() => {
+    if (generation !== continueState.recognitionGeneration || continueState.paused || continueState.answered) return;
+    evaluateContinueRecitation(collectContinueTranscript());
+  }, delay);
 }
 
 function collectContinueTranscript() {
@@ -963,7 +984,7 @@ function launchContinueRecognition(generation, automatic, onStarted) {
     button.textContent = "🎙️ Говорить продолжение";
     if (continueState.repeating) return;
     if (bestTranscript && !continueState.currentTranscript) {
-      handleContinueTranscript(bestTranscript, generation, automatic);
+      handleContinueTranscript(bestTranscript, generation, false);
     }
     if (continueState.currentTranscript) {
       const lastPart = continueState.spokenParts.at(-1);
@@ -975,7 +996,7 @@ function launchContinueRecognition(generation, automatic, onStarted) {
     // После короткой паузы Safari завершает один сеанс. Пока не прошла
     // безопасная пауза тишины, запускаем следующий и продолжаем собирать аят.
     if (continueState.speechTimer) {
-      if (Date.now() < continueState.listenUntil) {
+      if (Date.now() < continueState.listenUntil && continueState.checkAt - Date.now() > 300) {
         scheduleContinueRecognition(generation, automatic, 300);
       }
       return;
@@ -1018,7 +1039,9 @@ function launchContinueRecognition(generation, automatic, onStarted) {
       receivedResult = true;
       continueState.recognitionRecoveryCount = 0;
       bestTranscript = heardText;
-      handleContinueTranscript(heardText, generation, automatic);
+      const lastResult = event.results[event.results.length - 1];
+      handleContinueTranscript(heardText, generation, lastResult?.isFinal === true);
+      if (generation !== continueState.recognitionGeneration || continueState.paused) return;
       const transcript = collectContinueTranscript();
       status.textContent = `Услышала: «${transcript}». Проверяю после короткой паузы.`;
     }
