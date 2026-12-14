@@ -1,18 +1,18 @@
 const JUZ_META = {
   28:[[58,"Аль-Муджадиля","المجادلة",22],[59,"Аль-Хашр","الحشر",24],[60,"Аль-Мумтахана","الممتحنة",13],[61,"Ас-Сафф","الصف",14],[62,"Аль-Джумуа","الجمعة",11],[63,"Аль-Мунафикун","المنافقون",11],[64,"Ат-Тагабун","التغابن",18],[65,"Ат-Таляк","الطلاق",12],[66,"Ат-Тахрим","التحريم",12]],
   29:[[67,"Аль-Мульк","الملك",30],[68,"Аль-Калям","القلم",52],[69,"Аль-Хакка","الحاقة",52],[70,"Аль-Мааридж","المعارج",44],[71,"Нух","نوح",28],[72,"Аль-Джинн","الجن",28],[73,"Аль-Муззаммиль","المزمل",20],[74,"Аль-Муддассир","المدثر",56],[75,"Аль-Кыяма","القيامة",40],[76,"Аль-Инсан","الإنسان",31],[77,"Аль-Мурсалят","المرسلات",50]],
-  30:[[78,"Ан-Наба","النبأ",40],[79,"Ан-Назиат","النازعات",46],[80,"Абаса","عبس",42],[81,"Ат-Таквир","التكوير",29],[82,"Аль-Инфитар","الانفطار",19],[83,"Аль-Мутаффифин","المطففين",36],[84,"Аль-Иншикак","الانشقاق",25],[85,"Аль-Бурудж","البروج",22],[86,"Ат-Тарик","الطارق",17],[87,"Аль-Аля","الأعلى",19],[88,"Аль-Гашия","الغاشية",26],[89,"Аль-Фаджр","الفجر",30],[90,"Аль-Балад","البلد",20],[91,"Аш-Шамс","الشمس",15],[92,"Аль-Лейль","الليل",21],[93,"Ад-Духа","الضحى",11],[94,"Аш-Шарх","الشرح",8],[95,"Ат-Тин","التين",8],[96,"Аль-Аляк","العلق",19],[97,"Аль-Кадр","القدر",5],[98,"Аль-Баййина","البينة",8],[99,"Аз-Зальзаля","الزلزلة",8],[100,"Аль-Адият","العاديات",11],[101,"Аль-Кариа","القارعة",11],[102,"Ат-Такасур","التكاثر",8],[103,"Аль-Аср","العصر",3],[104,"Аль-Хумаза","الهمزة",9],[105,"Аль-Филь","الفيل",5],[106,"Курайш","قريش",4],[107,"Аль-Маун","الماعون",7],[108,"Аль-Каусар","الكوثر",3],[109,"Аль-Кафирун","الكافرون",6],[110,"Ан-Наср","النصر",3],[111,"Аль-Масад","المسد",5],[112,"Аль-Ихляс","الإخلاص",4],[113,"Аль-Фаляк","الفلق",5],[114,"Ан-Нас","الناس",6]]
+  30:JUZ30_SURAHS.map(s => [s.number, s.name, s.arabicName, s.ayahs.length])
 };
 
 const API_BASES=["https://api.alquran.cloud/v1","https://alquran.api.alislam.ru/v1"];
 const AUDIO_BASE="https://everyayah.com/data/Ayman_Sowaid_64kbps/";
-const LOCAL_AUDIO_FROM_SURAH=101;
+const LOCAL_AUDIO_FROM_SURAH=STUDIED_SURAHS.at(-1).number;
 const CACHE_VERSION=3;
 const praiseAudio=new Audio("../audio/feedback/mashaallah.wav");
 praiseAudio.preload="auto";
 const ids=["juz-screen","loading-screen","practice-screen","finish-screen","setup-note","loading-title","loading-copy","cancel-loading","exit-practice","practice-title","score-label","progress-label","progress-fill","phase-label","surah-label","cue-kind","cue-arabic","cue-russian","audio","play-cue","repeat-cue","answer-panel","voice-status","speak-button","heard-panel","heard-text","feedback","manual-panel","manual-answer","check-manual","answer-reveal","answer-number","answer-arabic","show-answer","next-question","finish-copy","repeat-juz","choose-juz"];
 const refs=Object.fromEntries(ids.map((id)=>[id.replaceAll("-","_"),document.getElementById(id)]));
-const state={juz:30,surahs:[],deck:[],index:0,score:0,errors:0,answered:false,recognition:null,listening:false,audioRemote:false,loadToken:0,noSpeechCount:0,nextTimer:null,retryTimer:null};
+const state={juz:30,surahs:[],deck:[],index:0,score:0,errors:0,answered:false,recognition:null,listening:false,loadToken:0,noSpeechCount:0,nextTimer:null,retryTimer:null};
 
 function showScreen(name){["juz","loading","practice","finish"].forEach((key)=>{refs[`${key}_screen`].hidden=key!==name;});window.scrollTo({top:0,behavior:"smooth"});}
 function shuffle(items){const copy=[...items];for(let i=copy.length-1;i>0;i-=1){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
@@ -29,6 +29,11 @@ function groupAyahs(juz,ayahs){
 }
 
 async function fetchJuz(juz){
+  if (juz === 30) return JUZ30_SURAHS.map(surah => ({
+    number: surah.number, name: surah.name, arabicName: surah.arabicName,
+    count: surah.ayahs.length,
+    ayahs: surah.ayahs.map(ayah => ({number: ayah.number, text: ayah.arabic}))
+  }));
   const cached=readCache(juz);if(cached)return cached;
   let lastError=null;
   for(const base of API_BASES){try{const response=await fetch(`${base}/juz/${juz}/quran-uthmani`);if(!response.ok)throw new Error(`HTTP ${response.status}`);const payload=await response.json();const grouped=groupAyahs(juz,payload?.data?.ayahs||[]);writeCache(juz,grouped);return grouped;}catch(error){lastError=error;}}
@@ -58,26 +63,47 @@ async function startJuz(juz){
 
 function current(){return state.deck[state.index];}
 function fileId(surah,ayah){return `${String(surah).padStart(3,"0")}${String(ayah).padStart(3,"0")}.mp3`;}
-function audioUrl(surah,ayah,remote=false){const file=fileId(surah,ayah);return !remote&&surah>=LOCAL_AUDIO_FROM_SURAH?`../audio/ayman-suwaid/${file}`:`${AUDIO_BASE}${file}`;}
+function audioUrl(surah,ayah){return AUDIO_BASE + fileId(surah,ayah);}
 
 function renderQuestion(){
-  stopRecognition();clearTimeout(state.nextTimer);clearTimeout(state.retryTimer);const item=current();state.answered=false;state.audioRemote=false;state.noSpeechCount=0;
+  stopRecognition();clearTimeout(state.nextTimer);clearTimeout(state.retryTimer);const item=current();state.answered=false;state.noSpeechCount=0;
   refs.score_label.textContent=`Верно ${state.score} · Ошибки ${state.errors}`;refs.progress_label.textContent=`Задание ${state.index+1} из ${state.deck.length}`;refs.progress_fill.style.width=`${((state.index+1)/state.deck.length)*100}%`;
   refs.surah_label.textContent=`Сура ${item.surahNumber} · ${item.surahName}`;refs.phase_label.textContent="Слушай подсказку";
   refs.cue_kind.textContent=item.isStart?"Начни суру с первого аята":`Айман читает аят ${item.fromNumber}`;
   refs.cue_arabic.textContent=item.isStart?item.surahArabicName:item.fromText;refs.cue_russian.textContent=item.isStart?`Начни суру «${item.surahName}»`:"После записи произнеси следующий аят.";
   refs.answer_panel.hidden=true;refs.heard_panel.hidden=true;refs.feedback.hidden=true;refs.feedback.classList.remove("error");refs.manual_panel.hidden=true;refs.manual_answer.value="";refs.answer_reveal.hidden=true;refs.next_question.hidden=true;refs.show_answer.hidden=false;refs.play_cue.disabled=false;refs.play_cue.textContent=item.isStart?"▶ Назвать суру":"▶ Прослушать подсказку";
-  if(!item.isStart)refs.audio.src=audioUrl(item.surahNumber,item.fromNumber);
+  if(!item.isStart && !usesNativeRecording(item))refs.audio.src=audioUrl(item.surahNumber,item.fromNumber);
 }
 
+function usesNativeRecording(item) {
+  return item.surahNumber >= LOCAL_AUDIO_FROM_SURAH && Boolean(window.__hifzNativeAudio?.play);
+}
 function speakRussian(text,onEnd){
+  if (window.__hifzNativeTTS?.speak) {
+    window.__hifzNativeTTS.speak(text, "ru-RU").then(onEnd, error => {
+      if (error.message !== "stopped") onEnd?.();
+    });
+    return;
+  }
   if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){onEnd?.();return;}
   window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="ru-RU";utterance.rate=.87;utterance.onend=()=>onEnd?.();utterance.onerror=()=>onEnd?.();window.speechSynthesis.speak(utterance);
 }
 
 async function playCue(){
   stopRecognition();const item=current();refs.answer_panel.hidden=true;refs.phase_label.textContent="Слушай подсказку";refs.play_cue.disabled=true;refs.play_cue.textContent="Идёт подсказка…";
+  window.__hifzNativeAudio?.stop();
+  window.__hifzNativeTTS?.stop();
   if(item.isStart){speakRussian(`Начни суру ${item.surahName}`,beginAnswer);return;}
+  if (usesNativeRecording(item)) {
+    try {
+      await window.__hifzNativeAudio.play("audio/ayman-suwaid/" + fileId(item.surahNumber, item.fromNumber));
+      if (current() === item && !state.answered) beginAnswer();
+      return;
+    } catch (error) {
+      if (current() !== item || error.message === "stopped") return;
+      refs.audio.src = audioUrl(item.surahNumber, item.fromNumber);
+    }
+  }
   try{refs.audio.currentTime=0;await refs.audio.play();}catch(error){refs.play_cue.disabled=false;refs.play_cue.textContent="▶ Попробовать снова";showFeedback("Не удалось включить запись. Проверь интернет и попробуй снова.",true);}
 }
 
@@ -88,6 +114,7 @@ function similarity(spoken,expected){const spokenWords=normalizeArabic(spoken).s
 function showFeedback(message,error=false){refs.feedback.hidden=false;refs.feedback.classList.toggle("error",error);refs.feedback.textContent=message;}
 
 function unlockPraise(){
+  if (window.__hifzNativeAudio?.play) return;
   praiseAudio.muted=true;
   const attempt=praiseAudio.play();
   if(attempt?.then)attempt.then(()=>{praiseAudio.pause();praiseAudio.currentTime=0;praiseAudio.muted=false;}).catch(()=>{praiseAudio.muted=false;});
@@ -95,6 +122,12 @@ function unlockPraise(){
 }
 
 function playPraise(onEnd){
+  if (window.__hifzNativeAudio?.play) {
+    window.__hifzNativeAudio.play("audio/feedback/mashaallah.wav").then(onEnd, error => {
+      if (error.message !== "stopped") onEnd?.();
+    });
+    return;
+  }
   let finished=false;const finish=()=>{if(finished)return;finished=true;clearTimeout(watchdog);praiseAudio.onended=null;praiseAudio.onerror=null;onEnd?.();};
   const watchdog=setTimeout(finish,4200);praiseAudio.onended=finish;praiseAudio.onerror=finish;praiseAudio.muted=false;praiseAudio.currentTime=0;
   const attempt=praiseAudio.play();if(attempt?.catch)attempt.catch(finish);
@@ -124,7 +157,7 @@ function stopRecognition(){const recognition=state.recognition;state.recognition
 function revealAnswer(countError=true){if(countError&&!state.answered){state.answered=true;state.errors+=1;refs.score_label.textContent=`Верно ${state.score} · Ошибки ${state.errors}`;}refs.answer_number.textContent=current().nextNumber;refs.answer_arabic.textContent=current().nextText;refs.answer_reveal.hidden=false;refs.next_question.hidden=false;refs.show_answer.hidden=true;}
 function nextQuestion(){if(!state.answered){revealAnswer(true);return;}if(state.index>=state.deck.length-1){finishSession();return;}state.index+=1;renderQuestion();playCue();}
 function finishSession(){stopEverything();refs.finish_copy.textContent=`${state.juz}-й джуз: верно ${state.score}, ошибок ${state.errors}, всего ${state.deck.length} заданий.`;showScreen("finish");}
-function stopEverything(){stopRecognition();clearTimeout(state.nextTimer);clearTimeout(state.retryTimer);state.nextTimer=null;state.retryTimer=null;window.speechSynthesis?.cancel();try{refs.audio.pause();refs.audio.currentTime=0;praiseAudio.pause();praiseAudio.currentTime=0;}catch(error){/* аудио не загружено */}}
+function stopEverything(){window.__hifzNativeAudio?.stop();window.__hifzNativeTTS?.stop();stopRecognition();clearTimeout(state.nextTimer);clearTimeout(state.retryTimer);state.nextTimer=null;state.retryTimer=null;window.speechSynthesis?.cancel();try{refs.audio.pause();refs.audio.currentTime=0;praiseAudio.pause();praiseAudio.currentTime=0;}catch(error){/* аудио не загружено */}}
 
 document.querySelector(".juz-grid").addEventListener("click",(event)=>{const button=event.target.closest("[data-juz]");if(button)startJuz(button.dataset.juz);});
 refs.cancel_loading.addEventListener("click",()=>{state.loadToken+=1;showScreen("juz");});
@@ -135,5 +168,5 @@ refs.check_manual.addEventListener("click",()=>{const text=refs.manual_answer.va
 refs.show_answer.addEventListener("click",()=>revealAnswer(true));refs.next_question.addEventListener("click",nextQuestion);
 refs.repeat_juz.addEventListener("click",()=>startJuz(state.juz));refs.choose_juz.addEventListener("click",()=>showScreen("juz"));
 refs.audio.addEventListener("ended",beginAnswer);
-refs.audio.addEventListener("error",()=>{const item=current();if(item&&!state.audioRemote&&item.surahNumber>=LOCAL_AUDIO_FROM_SURAH){state.audioRemote=true;refs.audio.src=audioUrl(item.surahNumber,item.fromNumber,true);playCue();return;}refs.play_cue.disabled=false;refs.play_cue.textContent="▶ Попробовать снова";showFeedback("Запись не загрузилась. Проверь интернет.",true);});
+refs.audio.addEventListener("error",()=>{refs.play_cue.disabled=false;refs.play_cue.textContent="▶ Попробовать снова";showFeedback("Запись не загрузилась. Проверь интернет.",true);});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")stopEverything();});

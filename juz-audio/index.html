@@ -50,7 +50,7 @@
           <p id="cue-arabic" lang="ar" dir="rtl"></p>
           <p id="cue-russian"></p>
         </div>
-        <audio id="audio" preload="metadata"></audio>
+        <audio id="audio" crossorigin="anonymous" preload="metadata"></audio>
         <div class="cue-actions"><button class="primary" id="play-cue">▶ Прослушать подсказку</button><button class="secondary" id="repeat-cue">↻ Повторить</button></div>
 
         <div class="answer-panel" id="answer-panel" hidden>
@@ -74,9 +74,11 @@
   </main>
 
   <footer>
-    <p>Текст аятов: <a href="https://alquran.cloud/api" target="_blank" rel="noopener">Al Quran Cloud</a>. Чтение: шейх Айман Сувейд, записи <a href="https://everyayah.com/recitations_ayat.html" target="_blank" rel="noopener">EveryAyah</a>.</p>
-    <p>Для загрузки аятов и голосовой проверки нужен интернет. Микрофон полноценно работает на публичном HTTPS-сайте.</p>
+    <p>Текст 30-го джуза: <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil</a>. Джузы 28 и 29: <a href="https://alquran.cloud/api" target="_blank" rel="noopener">Al Quran Cloud</a>. Чтение: шейх Айман Сувейд, записи <a href="https://everyayah.com/recitations_ayat.html" target="_blank" rel="noopener">EveryAyah</a>.</p>
+    <p>Quran data provided by <a href="https://quran.foundation/" target="_blank" rel="noopener">Quran Foundation</a>.</p>
+    <p>Записи сур 114–91 можно сохранить на неделю на <a href="../#offline-audio">главной странице</a>. Остальные записи и распознавание речи могут потребовать подключения.</p>
   </footer>
-  <script src="app.js?v=4"></script>
+  <script src="../juz30-data.js?v=20261214-shams-web"></script>
+  <script src="app.js?v=20261214-shams-web"></script>
 </body>
 </html>
